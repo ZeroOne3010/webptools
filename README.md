@@ -1,24 +1,29 @@
 # webptools
 
-Browser-only inspector for static lossless WebP (VP8L) predictor maps.
+Browser-based WebP metadata and lossless predictor inspector.
 
-Open https://zeroone3010.github.io/webptools/ and choose an existing WebP file, or try the built-in sample.
+**[Open the tool](https://zeroone3010.github.io/webptools/)**
 
 ## Features
 
-- Extract actual predictor assignments from the compressed bitstream, without re-encoding.
-- Display the original, color-coded predictor map and adjustable overlay.
+- Identify image formats by their actual bytes, including lossy VP8, lossless VP8L and animated WebP.
+- Inspect WebP dimensions, alpha flags, RIFF chunks, byte offsets, sizes, animation frame codecs, durations and loop count.
+- Extract actual VP8L predictor assignments without re-encoding.
+- Display original image, color-coded predictor map and adjustable overlay.
 - Tap blocks to inspect predictor numbers; export PNGs and JSON.
 - Report absent predictor transforms and account for preceding palette packing.
-- Inspect transform metadata.
+- Encode supported static WebP, PNG, JPEG and BMP images as new lossless WebP files, using jSquash/libwebp WebAssembly.
+- Keep input metadata separate from newly encoded predictor data.
 
-All image processing is local. No dependencies, backend or build step.
+## Privacy and dependencies
+
+Image processing is local. The conversion feature loads a pinned jSquash encoder from esm.sh and its WebAssembly binary from jsDelivr on demand. No image bytes are uploaded. An internet connection may be needed for conversion.
 
 ## Scope
 
-Static VP8L files up to 16 megapixels and 64 MiB. Lossy and animated WebP are not supported. The parser reads the transform section, while the browser decodes the main image. This is an experimental inspector, not a complete bitstream validator.
+Preview and predictor inspection are limited to 16 megapixels and 64 MiB input files. Conversion is of browser-decoded pixels, not original file metadata or original hidden RGB samples. Animated images are not converted. The parser reads transform data, while the browser decodes the main image.
 
-The implementation follows [RFC 9649](https://www.rfc-editor.org/rfc/rfc9649.html). Initial parser checks covered six fixtures, including non-square images, multi-region maps and palette-only images. Browser UI and broad decoder conformance still need testing.
+The implementation follows [RFC 9649](https://www.rfc-editor.org/rfc/rfc9649.html). Initial predictor parser checks covered six fixtures, and metadata checks covered lossless, lossy and animated WebP headers plus JPEG identification. Browser UI and conversion integration still need end-to-end testing.
 
 ## Deployment
 
