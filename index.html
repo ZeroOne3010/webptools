@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>webptools — Predictor inspector</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}body{max-width:980px;margin:auto;padding:20px}h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.15}p{max-width:75ch}input,button{font:inherit;padding:.5rem}button{cursor:pointer}button:disabled{cursor:default}#status{white-space:pre-wrap}#views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}figure{margin:0;min-width:0}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:repeating-conic-gradient(#aaa 0% 25%,#ddd 0% 50%) 0 0/16px 16px;outline:1px solid #8886}figcaption{font-weight:600;margin:.5rem 0}#legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;list-style:none;padding:0}#legend li{display:flex;align-items:center;gap:8px;font-size:.9rem}.swatch{width:20px;height:20px;border:1px solid #888;flex:none}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}a{color:inherit}pre{overflow:auto;max-height:18rem}small{opacity:.8}#file{max-width:100%}[hidden]{display:none!important}
+</style></head>
+<body><h1>WebP predictor inspector</h1>
+<p>Choose a static lossless WebP file to see the actual predictor blocks stored in its VP8L bitstream. Everything runs locally in your browser; no image is uploaded.</p>
+<div class="controls"><input id="file" aria-label="Choose a WebP file" type="file" accept=".webp,image/webp"><button id="sample">Try a sample</button></div>
+<p id="status" role="status" aria-live="polite">Choose a file or try the sample.</p>
+<section id="results" hidden><div id="views"><figure><canvas id="original"></canvas><figcaption>Original image</figcaption></figure><figure id="mapFigure"><canvas id="map"></canvas><figcaption>Predictor map</figcaption></figure><figure id="overlayFigure"><canvas id="overlay"></canvas><figcaption>Overlay on original</figcaption></figure></div>
+<div class="controls" id="mapControls"><label>Overlay opacity <input id="opacity" type="range" min="0" max="100" value="45"></label><label><input id="grid" type="checkbox" checked> Grid</label></div>
+<p id="pixel" aria-live="polite"></p><ul id="legend"></ul><div class="controls"><button id="saveMap">Save map PNG</button><button id="saveOverlay">Save overlay PNG</button><button id="saveJson">Save JSON</button></div>
+<details><summary>Transform details</summary><pre id="details"></pre></details>
+<p><small>Colors represent assigned predictor modes, not residual values. The first row and first column have special prediction rules. Palette packing, if applied before prediction, can make blocks wider in original coordinates. This tool inspects transform data, not the full compressed image; the browser separately decodes the original.</small></p></section>
+<p><small>Static VP8L only, up to 16 megapixels. <a href="https://www.rfc-editor.org/rfc/rfc9649.html">Format specification (RFC 9649)</a>. <a href="https://github.com/ZeroOne3010/webptools">Source on GitHub</a>.</small></p>
+<script>
+function inspectWebP(bytes) {
+  // VP8L auxiliary image decoding; RFC 9649, sections 3.4–3.7.
+  const fail = msg => { throw new Error(msg); };
+  const four = p => String.fromCharCode(...bytes.subarray(p,p+4));
+  const dv = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if (bytes.length < 12 || four(0)!=="RIFF" || four(8)!=="WEBP") fail("Not a WebP file.");
+  const end = dv.getUint32(4,true)+8;
+  if(end>bytes.length || end<12) fail("Truncated RIFF container.");
+  let data=null, lossy=false;
+  for(let p=12;p<end;) {
+    if(p+8>end) fail("Truncated chunk header.");
+    const tag=four(p), n=dv.getUint32(p+4,true), start=p+8, next=start+n+(n&1);
+    if(next>end) fail("Truncated WebP chunk.");
+    if(tag==="ANIM"||tag==="ANMF"||(tag==="VP8X"&&n&&bytes[start]&2)) fail("Animated WebP is not supported.");
+    if(tag==="VP8 ") lossy=true;
+    if(tag==="VP8L") {if(data) fail("Multiple VP8L chunks."); data=bytes.subarray(start,start+n);}
+    p=next;
+  }
+  if(lossy||!data) fail("Only static lossless WebP (VP8L) is supported.");
+  let bit=0;
+  function read(n) {
+    if(bit+n>data.length*8) fail("Truncated VP8L bitstream.");
+    let x=0; for(let i=0;i<n;i++,bit++) x|=((data[bit>>>3]>>>(bit&7))&1)<<i;
+    return x>>>0;
+  }
+  if(read(8)!==47) fail("Invalid VP8L signature.");
+  const width=read(14)+1,height=read(14)+1,alpha=read(1);
+  if(read(3)!==0) fail("Unsupported VP8L version.");
+  if(width*height>16777216) fail("Image exceeds this viewer's 16-megapixel safety limit.");
+  const order=[17,18,0,1,2,3,4,5,16,6,7,8,9,10,11,12,13,14,15];
+  function tree(lengths) {
+    const counts=new Uint32Array(16), next=new Uint32Array(16), lookup=new Map();
+    let symbols=0, only=0;
+    for(let s=0;s<lengths.length;s++) if(lengths[s]) {counts[lengths[s]]++;symbols++;only=s;}
+    if(!symbols) fail("Empty Huffman tree.");
+    if(symbols===1) return ()=>only;
+    let code=0;
+    for(let l=1;l<=15;l++) {
+      code=(code+counts[l-1])<<1;next[l]=code;
+      if(code+counts[l]>(1<<l)) fail("Oversubscribed Huffman tree.");
+    }
+    if(code+counts[15]!==32768) fail("Incomplete Huffman tree.");
+    for(let s=0;s<lengths.length;s++) {const l=lengths[s];if(l) lookup.set((1<<l)|next[l]++,s);}
+    return ()=>{let key=1;for(let l=1;l<=15;l++){key=(key<<1)|read(1);if(lookup.has(key)) return lookup.get(key);}fail("Invalid Huffman symbol.");};
+  }
+  function huffman(size) {
+    const lengths=new Uint8Array(size);
+    if(read(1)) {
+      const n=1+read(1), a=read(read(1)?8:1);
+      if(a>=size) fail("Invalid Huffman symbol.");
+      lengths[a]=1;
+      if(n===2){const b=read(8);if(b>=size||b===a)fail("Invalid Huffman symbol.");lengths[b]=1;}
+    } else {
+      const n=4+read(4), cl=new Uint8Array(19);
+      if(n>19) fail("Invalid Huffman code lengths.");
+      for(let i=0;i<n;i++)cl[order[i]]=read(3);
+      const symbol=tree(cl);
+      const max=read(1)?2+read(2+2*read(3)):size;
+      if(max>size)fail("Invalid Huffman symbol count.");
+      let i=0,prev=8;
+      for(let remaining=max;i<size&&remaining>0;remaining--){
+        const v=symbol();
+        if(v<16){lengths[i++]=v;if(v)prev=v;}
+        else {
+          const count=v===16?3+read(2):v===17?3+read(3):11+read(7);
+          if(i+count>size)fail("Invalid Huffman repeat.");
+          lengths.fill(v===16?prev:0,i,i+count);i+=count;
+        }
+      }
+    }
+    return tree(lengths);
+  }
+  const distances=[
+    [0,1],[1,0],[1,1],[-1,1],[0,2],[2,0],[1,2],[-1,2],[2,1],[-2,1],[2,2],[-2,2],[0,3],[3,0],[1,3],[-1,3],[3,1],[-3,1],[2,3],[-2,3],[3,2],[-3,2],[0,4],[4,0],[1,4],[-1,4],[4,1],[-4,1],[3,3],[-3,3],[2,4],[-2,4],[4,2],[-4,2],[0,5],[3,4],[-3,4],[4,3],[-4,3],[5,0],[1,5],[-1,5],[5,1],[-5,1],[2,5],[-2,5],[5,2],[-5,2],[4,4],[-4,4],[3,5],[-3,5],[5,3],[-5,3],[0,6],[6,0],[1,6],[-1,6],[6,1],[-6,1],[2,6],[-2,6],[6,2],[-6,2],[4,5],[-4,5],[5,4],[-5,4],[3,6],[-3,6],[6,3],[-6,3],[0,7],[7,0],[1,7],[-1,7],[5,5],[-5,5],[7,1],[-7,1],[4,6],[-4,6],[6,4],[-6,4],[2,7],[-2,7],[7,2],[-7,2],[3,7],[-3,7],[7,3],[-7,3],[5,6],[-5,6],[6,5],[-6,5],[8,0],[4,7],[-4,7],[7,4],[-7,4],[8,1],[8,2],[6,6],[-6,6],[8,3],[5,7],[-5,7],[7,5],[-7,5],[8,4],[6,7],[-6,7],[7,6],[-7,6],[8,5],[7,7],[-7,7],[8,6],[8,7]
+  ];
+  function prefix(p){if(p<4)return p+1;const n=(p-2)>>1;return ((2+(p&1))<<n)+read(n)+1;}
+  function auxiliary(w,h) {
+    const hasCache=read(1),bits=hasCache?read(4):0;
+    if(hasCache&&(bits<1||bits>11)) fail("Invalid color cache size.");
+    const cache=bits?new Uint32Array(1<<bits):null;
+    const g=huffman(280+(cache?cache.length:0)),r=huffman(256),b=huffman(256),a=huffman(256),d=huffman(40);
+    const pixels=new Uint32Array(w*h);
+    let i=0;
+    function put(p){pixels[i++]=p;if(cache)cache[Math.imul(0x1e35a7bd,p) >>> (32-bits)]=p;}
+    while(i<pixels.length) {
+      const s=g();
+      if(s<256){const red=r(),blue=b(),al=a();put((al<<24)|(red<<16)|(s<<8)|blue);}
+      else if(s<280) {
+        const len=prefix(s-256),dc=prefix(d());
+        const dist=dc>120?dc-120:Math.max(1,distances[dc-1][0]+w*distances[dc-1][1]);
+        if(dist>i||len>pixels.length-i)fail("Invalid LZ77 back-reference.");
+        for(let j=0;j<len;j++)put(pixels[i-dist]);
+      } else {
+        if(!cache||s-280>=cache.length)fail("Invalid color cache reference.");
+        put(cache[s-280]);
+      }
+    }
+    return pixels;
+  }
+  let packedWidth=width,packing=1,map=null;
+  const transforms=[],seen=new Set();
+  while(read(1)) {
+    const type=read(2);
+    if(seen.has(type))fail("Repeated transform.");seen.add(type);
+    if(type===0||type===1) {
+      const block=1<<(read(3)+2), cols=Math.ceil(packedWidth/block),rows=Math.ceil(height/block);
+      const pixels=auxiliary(cols,rows);
+      transforms.push({type:type===0?"Predictor":"Color transform",block,cols,rows});
+      if(type===0) {
+        const modes=Array.from(pixels,p=>(p>>>8)&255);
+        if(modes.some(m=>m>13))fail("Invalid predictor mode.");
+        map={cols,rows,blockWidth:block*packing,blockHeight:block,encodedBlockSize:block,packing,modes};
+      }
+    } else if(type===2) transforms.push({type:"Subtract green"});
+    else {
+      const colors=read(8)+1;auxiliary(colors,1);
+      packing=colors<=2?8:colors<=4?4:colors<=16?2:1;
+      packedWidth=Math.ceil(packedWidth/packing);
+      transforms.push({type:"Color indexing",colors,packing});
+    }
+  }
+  return {width,height,alpha:!!alpha,transforms,map};
+}
+const colors=['#d94c4c','#e99b36','#467cdd','#25a7aa','#936e44','#e36aa9','#d1ad76','#48a968','#5fbbc1','#397076','#a9b948','#aa6dd2','#e1b34e','#b94980'];
+const labels=['Opaque black','Left (SUB)','Top (UP)','Top-right','Top-left','Average of L, TR and T','Average L, TL','Average L, T','Average TL, T','Average T, TR','Average of four','Select L or T','Full gradient','Partial gradient'];
+const $=id=>document.getElementById(id);
+let info=null,base='image',generation=0;
+const original=$('original'),mapCanvas=$('map'),overlay=$('overlay');
+function renderOverlay(){
+ if(!info?.map)return;
+ const m=info.map,c=overlay.getContext('2d');c.clearRect(0,0,info.width,info.height);c.drawImage(original,0,0);
+ c.globalAlpha=Number($('opacity').value)/100;c.drawImage(mapCanvas,0,0);c.globalAlpha=1;
+ if($('grid').checked){c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=1;c.beginPath();for(let x=m.blockWidth;x<info.width;x+=m.blockWidth){c.moveTo(x+.5,0);c.lineTo(x+.5,info.height);}for(let y=m.blockHeight;y<info.height;y+=m.blockHeight){c.moveTo(0,y+.5);c.lineTo(info.width,y+.5);}c.stroke();}
+}
+function displayMap(){
+ const m=info.map;
+ for(const id of ['mapFigure','overlayFigure','mapControls','saveMap','saveOverlay'])$(id).hidden=!m;
+ $('legend').replaceChildren();$('pixel').textContent='';
+ if(!m)return;
+ for(const c of [mapCanvas,overlay]){c.width=info.width;c.height=info.height;}
+ const ctx=mapCanvas.getContext('2d'),counts=new Array(14).fill(0);
+ for(let y=0;y<m.rows;y++)for(let x=0;x<m.cols;x++){const p=m.modes[y*m.cols+x];counts[p]++;ctx.fillStyle=colors[p];ctx.fillRect(x*m.blockWidth,y*m.blockHeight,m.blockWidth,m.blockHeight);}
+ for(let p=0;p<14;p++){const li=document.createElement('li'),s=document.createElement('span');s.className='swatch';s.style.background=colors[p];li.append(s,document.createTextNode(p+' — '+labels[p]+' ('+counts[p]+' blocks)'));$('legend').append(li);}
+ renderOverlay();
+}
+async function load(file){
+ const run=++generation;info=null;$('results').hidden=true;$('status').textContent='Reading '+file.name+'…';
+ let url;
+ try{
+  if(file.size>64*1024*1024)throw Error('File exceeds the 64 MiB limit.');
+  const result=inspectWebP(new Uint8Array(await file.arrayBuffer()));
+  url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();
+  if(run!==generation)return;
+  if(img.naturalWidth!==result.width||img.naturalHeight!==result.height)throw Error('Decoded image dimensions do not match the bitstream.');
+  info=result;base=file.name.replace(/\.webp$/i,'')||'image';
+  original.width=info.width;original.height=info.height;original.getContext('2d').drawImage(img,0,0);
+  displayMap();$('details').textContent=JSON.stringify({...info,map:info.map?{...info.map,modes:'See downloaded JSON for all predictor IDs'}:null},null,2);
+  const m=info.map;$('status').textContent=file.name+' — '+info.width+' × '+info.height+' px, '+file.size+' bytes.\n'+(m?'Predictor grid: '+m.cols+' × '+m.rows+' blocks, '+m.blockWidth+' × '+m.blockHeight+' px in original coordinates.':'No predictor transform is present in this file.');
+  $('results').hidden=false;
+ }catch(e){if(run===generation){info=null;$('status').textContent=e.message;}}
+ finally{if(url)URL.revokeObjectURL(url);}
+}
+$('file').addEventListener('change',()=>{if($('file').files[0])load($('file').files[0]);});
+$('sample').addEventListener('click',()=>{const hex='52494646a0000000574542505650384c940000002f0001200001c56ddb46d000de7fe0f416f2eb23a2ff1390b33c7d86fed0d11f3a6c18d770ae609de11d612eb813feb303c56ddb38dc7ff200edea23c482c9fc29c3e8ecff04b08256603efa231dd92019248364900c924132beb31814b66ddb40f0ff9f772f150292144376018298800fdd9f92122f7fd0de970a68f008ddffa0c4faafe5f59ffedb2452fda7fff49ffe3b4701';load(new File([Uint8Array.from(hex.match(/../g),s=>parseInt(s,16))],'gradient-sample.webp',{type:'image/webp'}));});
+for(const id of ['opacity','grid'])$(id).addEventListener('input',renderOverlay);
+for(const c of [mapCanvas,overlay])c.addEventListener('pointerdown',e=>{if(!info?.map)return;const m=info.map,r=c.getBoundingClientRect(),x=Math.max(0,Math.min(info.width-1,Math.floor((e.clientX-r.left)*info.width/r.width))),y=Math.max(0,Math.min(info.height-1,Math.floor((e.clientY-r.top)*info.height/r.height))),bx=Math.floor(x/m.blockWidth),by=Math.floor(y/m.blockHeight),p=m.modes[by*m.cols+bx];$('pixel').textContent='Pixel ('+x+', '+y+'), block ('+bx+', '+by+'): '+p+' — '+labels[p]+((x===0||y===0)?' (image-boundary rules apply)':'');});
+function download(blob,name){if(!blob)return;const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$('saveMap').onclick=()=>mapCanvas.toBlob(b=>download(b,base+'-predictors.png'),'image/png');
+$('saveOverlay').onclick=()=>overlay.toBlob(b=>download(b,base+'-overlay.png'),'image/png');
+$('saveJson').onclick=()=>{if(info)download(new Blob([JSON.stringify(info,null,2)],{type:'application/json'}),base+'-predictors.json');};
+</script></body></html>
