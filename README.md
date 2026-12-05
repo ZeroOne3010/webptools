@@ -18,12 +18,12 @@ Browser-based WebP metadata and lossless predictor inspector.
 ## Pixel preprocessing
 
 - Count unique decoded RGBA colors.
-- Flatten near-uniform connected backgrounds using the dominant border color or a tapped sample and configurable RGB tolerance.
+- Clean microscopic color noise throughout the image using a neighborhood-aware, existing-color filter with adjustable radius, RGB tolerance, minimum agreement and passes. Alpha is preserved; no new colors are introduced.
 - Reduce colors with weighted median-cut quantization (2–256 colors, no dithering).
 - Combine or reset edits, then encode the result as lossless WebP.
 - Compare edited and unedited lossless sizes and inspect the actual color-indexing transform.
 
-These optional operations alter the decoded pixels; lossless encoding preserves the edited image rather than the original. Pixel editing and color counting run in a Web Worker and are limited to 4,194,304 pixels. The original input file remains unchanged. Five initial algorithm checks covered background cleanup, connectivity, alpha matching, palette reduction and already-small palettes. Mobile UI testing remains outstanding.
+These optional operations alter the decoded pixels; lossless encoding preserves the edited image rather than the original. Pixel editing and color counting run in a Web Worker and are limited to 4,194,304 pixels. The original input file remains unchanged. Initial tests covered palette reduction and seven neighborhood cleanup cases, including isolated noise, contrasting edges, alpha boundaries, near-color clusters, clipped neighborhoods, zero tolerance and mode stability. Mobile UI testing remains outstanding.
 
 ## Privacy and dependencies
 
