@@ -5,16 +5,52 @@
 :root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}body{max-width:980px;margin:auto;padding:20px}h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.15}p{max-width:75ch}input,button{font:inherit;padding:.5rem}button{cursor:pointer}button:disabled{cursor:default}#status{white-space:pre-wrap}#views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}figure{margin:0;min-width:0}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:repeating-conic-gradient(#aaa 0% 25%,#ddd 0% 50%) 0 0/16px 16px;outline:1px solid #8886}figcaption{font-weight:600;margin:.5rem 0}#legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;list-style:none;padding:0}#legend li{display:flex;align-items:center;gap:8px;font-size:.9rem}.swatch{width:20px;height:20px;border:1px solid #888;flex:none}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}a{color:inherit}pre{overflow:auto;max-height:18rem}small{opacity:.8}#file{max-width:100%}[hidden]{display:none!important}
 </style></head>
 <body><h1>WebP predictor inspector</h1>
-<p>Choose a static lossless WebP file to see the actual predictor blocks stored in its VP8L bitstream. Everything runs locally in your browser; no image is uploaded.</p>
-<div class="controls"><input id="file" aria-label="Choose a WebP file" type="file" accept=".webp,image/webp"><button id="sample">Try a sample</button></div>
+<p>Choose an image to inspect its actual file format and metadata. For lossless WebP, see the predictor blocks stored in its VP8L bitstream. You can also create a new lossless WebP from a supported still image, without uploading it.</p>
+<div class="controls"><input id="file" aria-label="Choose a WebP file" type="file" accept="image/*,.webp,.heic,.heif,.avif"><button id="sample">Try a sample</button></div>
 <p id="status" role="status" aria-live="polite">Choose a file or try the sample.</p>
-<section id="results" hidden><div id="views"><figure><canvas id="original"></canvas><figcaption>Original image</figcaption></figure><figure id="mapFigure"><canvas id="map"></canvas><figcaption>Predictor map</figcaption></figure><figure id="overlayFigure"><canvas id="overlay"></canvas><figcaption>Overlay on original</figcaption></figure></div>
+<section id="sourceInfo" hidden><h2>Input file</h2><p id="fileSummary"></p><details open><summary>File metadata and chunks</summary><pre id="fileDetails"></pre></details><div class="controls"><button id="convert" hidden>Encode as lossless WebP</button><button id="restore" hidden>Return to input</button><button id="saveWebP" hidden>Save lossless WebP</button></div><p id="conversionNote"></p></section><section id="results" hidden><h2 id="analysisHeading">Original image</h2><div id="views"><figure><canvas id="original"></canvas><figcaption>Original image</figcaption></figure><figure id="mapFigure"><canvas id="map"></canvas><figcaption>Predictor map</figcaption></figure><figure id="overlayFigure"><canvas id="overlay"></canvas><figcaption>Overlay on original</figcaption></figure></div>
 <div class="controls" id="mapControls"><label>Overlay opacity <input id="opacity" type="range" min="0" max="100" value="45"></label><label><input id="grid" type="checkbox" checked> Grid</label></div>
 <p id="pixel" aria-live="polite"></p><ul id="legend"></ul><div class="controls"><button id="saveMap">Save map PNG</button><button id="saveOverlay">Save overlay PNG</button><button id="saveJson">Save JSON</button></div>
-<details><summary>Transform details</summary><pre id="details"></pre></details>
+<details><summary>Predictor and transform details</summary><pre id="details"></pre></details>
 <p><small>Colors represent assigned predictor modes, not residual values. The first row and first column have special prediction rules. Palette packing, if applied before prediction, can make blocks wider in original coordinates. This tool inspects transform data, not the full compressed image; the browser separately decodes the original.</small></p></section>
-<p><small>Static VP8L only, up to 16 megapixels. <a href="https://www.rfc-editor.org/rfc/rfc9649.html">Format specification (RFC 9649)</a>. <a href="https://github.com/ZeroOne3010/webptools">Source on GitHub</a>.</small></p>
+<p><small>Predictor visualization: static VP8L, up to 16 megapixels. Conversion loads a pinned jSquash/libwebp WebAssembly encoder from a CDN on demand. No image bytes are uploaded. <a href="https://www.rfc-editor.org/rfc/rfc9649.html">Format specification (RFC 9649)</a>. <a href="https://github.com/ZeroOne3010/webptools">Source on GitHub</a>.</small></p>
 <script>
+function identify(bytes){
+ const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ const str=(p,n)=>String.fromCharCode(...bytes.subarray(p,p+n));
+ const out={format:"Unknown image format",codec:null,width:null,height:null,alpha:null,animated:false,chunks:[],warnings:[]};
+ const u24=p=>bytes[p]+256*bytes[p+1]+65536*bytes[p+2];
+ if(bytes.length>=12&&str(0,4)==="RIFF"&&str(8,4)==="WEBP"){
+  out.format="WebP";out.declaredBytes=d.getUint32(4,true)+8;
+  if(out.declaredBytes!==bytes.length)out.warnings.push("RIFF declared size differs from actual size.");
+  const end=Math.min(out.declaredBytes,bytes.length),frames=[];let staticCodec=null,canvasW=null,canvasH=null;
+  function header(tag,p,n){
+   if(tag==="VP8L"&&n>=5&&bytes[p]===47){const v=d.getUint32(p+1,true);return {codec:"VP8L (lossless)",width:(v&16383)+1,height:((v>>>14)&16383)+1,alpha:!!(v&0x10000000)};}
+   if(tag==="VP8 "&&n>=10&&bytes[p+3]===157&&bytes[p+4]===1&&bytes[p+5]===42)return {codec:"VP8 (lossy)",width:d.getUint16(p+6,true)&16383,height:d.getUint16(p+8,true)&16383,alpha:false};
+   return {codec:tag==="VP8L"?"VP8L (lossless)":"VP8 (lossy)",invalidHeader:true};
+  }
+  for(let p=12;p+8<=end;){
+   const tag=str(p,4),n=d.getUint32(p+4,true),q=p+8,next=q+n+(n&1);
+   if(next>end){out.warnings.push("Truncated "+tag.trim()+" chunk at byte "+p);break;}
+   const c={type:tag.trim(),offset:p,bytes:n};out.chunks.push(c);
+   if(tag==="VP8X"&&n>=10){const flags=bytes[q];out.extended=true;out.animated=out.animated||!!(flags&2);out.alpha=!!(flags&16);canvasW=u24(q+4)+1;canvasH=u24(q+7)+1;c.flags={icc:!!(flags&32),alpha:!!(flags&16),exif:!!(flags&8),xmp:!!(flags&4),animation:!!(flags&2)};}
+   if(tag==="VP8 "||tag==="VP8L"){staticCodec=header(tag,q,n);Object.assign(c,staticCodec);}
+   if(tag==="ALPH"){out.alpha=true;if(n)c.compression=(bytes[q]&3)===0?"Uncompressed":(bytes[q]&3)===1?"Lossless WebP alpha coding":"Reserved";}
+   if(tag==="ANIM"){out.animated=true;if(n>=6)out.loopCount=d.getUint16(q+4,true);}
+   if(tag==="ANMF"){out.animated=true;if(n>=16){const frame={x:2*u24(q),y:2*u24(q+3),width:u24(q+6)+1,height:u24(q+9)+1,durationMs:u24(q+12),codec:"Unknown",chunks:[]};for(let k=q+16;k+8<=q+n;){const t=str(k,4),l=d.getUint32(k+4,true),s=k+8;if(s+l+(l&1)>q+n)break;frame.chunks.push({type:t.trim(),bytes:l});if(t==="VP8 "||t==="VP8L")frame.codec=header(t,s,l).codec;k=s+l+(l&1);}frames.push(frame);c.frame=frame;}}
+   p=next;
+  }
+  if(out.animated){out.frameCount=frames.length;out.durationMs=frames.reduce((s,f)=>s+f.durationMs,0);out.codec=[...new Set(frames.map(f=>f.codec))].join(" + ")||"Unknown frame codec";out.width=canvasW;out.height=canvasH;}
+  else if(staticCodec){out.codec=staticCodec.codec;out.width=canvasW??staticCodec.width??null;out.height=canvasH??staticCodec.height??null;out.alpha=!!(out.alpha||staticCodec.alpha);if(staticCodec.invalidHeader)out.warnings.push("Invalid image bitstream header.");}
+  else {out.codec="No VP8 or VP8L image chunk";out.width=canvasW;out.height=canvasH;}
+ }else if(bytes.length>=24&&str(0,8)==="\x89PNG\r\n\x1a\n"){out.format="PNG";out.codec="DEFLATE (lossless)";out.width=d.getUint32(16);out.height=d.getUint32(20);for(let p=8;p+12<=bytes.length;){const n=d.getUint32(p),tag=str(p+4,4);if(p+12+n>bytes.length)break;if(tag==="acTL")out.animated=true;p+=12+n;}}
+ else if(bytes[0]===255&&bytes[1]===216){out.format="JPEG";out.codec="JPEG (usually lossy)";}
+ else if(str(0,6)==="GIF87a"||str(0,6)==="GIF89a"){out.format="GIF";out.codec="LZW";out.animated=null;if(bytes.length>=10){out.width=d.getUint16(6,true);out.height=d.getUint16(8,true);}}
+ else if(str(0,2)==="BM")out.format="BMP";
+ else if(bytes.length>=12&&str(4,4)==="ftyp"){const brand=str(8,4);out.format=["avif","avis"].includes(brand)?"AVIF":["heic","heix","hevc","hevx","mif1","msf1"].includes(brand)?"HEIF / HEIC":"ISO base media ("+brand+")";out.animated=brand==="avis"||brand==="msf1"?true:null;}
+ else if(str(0,4)==="II*\x00"||str(0,4)==="MM\x00*")out.format="TIFF";
+ return out;
+}
 function inspectWebP(bytes) {
   // VP8L auxiliary image decoding; RFC 9649, sections 3.4–3.7.
   const fail = msg => { throw new Error(msg); };
@@ -141,7 +177,7 @@ function inspectWebP(bytes) {
 const colors=['#d94c4c','#e99b36','#467cdd','#25a7aa','#936e44','#e36aa9','#d1ad76','#48a968','#5fbbc1','#397076','#a9b948','#aa6dd2','#e1b34e','#b94980'];
 const labels=['Opaque black','Left (SUB)','Top (UP)','Top-right','Top-left','Average of L, TR and T','Average L, TL','Average L, T','Average TL, T','Average T, TR','Average of four','Select L or T','Full gradient','Partial gradient'];
 const $=id=>document.getElementById(id);
-let info=null,base='image',generation=0;
+let info=null,base='image',generation=0,source=null,converted=null,encoding=false;
 const original=$('original'),mapCanvas=$('map'),overlay=$('overlay');
 function renderOverlay(){
  if(!info?.map)return;
@@ -160,23 +196,92 @@ function displayMap(){
  for(let p=0;p<14;p++){const li=document.createElement('li'),s=document.createElement('span');s.className='swatch';s.style.background=colors[p];li.append(s,document.createTextNode(p+' — '+labels[p]+' ('+counts[p]+' blocks)'));$('legend').append(li);}
  renderOverlay();
 }
+function showMetadata(meta,file){
+ $('sourceInfo').hidden=false;
+ const dim=meta.width&&meta.height?' · '+meta.width+' × '+meta.height+' px':'';
+ const alpha=meta.alpha===null?'':meta.alpha?' · Alpha channel':' · No alpha indicated';
+ $('fileSummary').textContent=meta.format+(meta.animated?' (animated)':'')+(meta.codec?' · '+meta.codec:'')+dim+alpha+' · '+file.size.toLocaleString()+' bytes'+(meta.animated&&meta.frameCount!==undefined?' · '+meta.frameCount+' frames':'');
+ $('fileDetails').textContent=JSON.stringify({filename:file.name,browserMimeType:file.type||'(not supplied)',actualBytes:file.size,...meta},null,2);
+}
+function setAnalysis(result,heading,note){
+ info=result;
+ $('analysisHeading').textContent=heading;
+ displayMap();
+ $('details').textContent=JSON.stringify({...info,map:info.map?{...info.map,modes:'See downloaded JSON for all predictor IDs'}:null},null,2);
+ $('status').textContent=note+(info.map?'\nPredictor grid: '+info.map.cols+' × '+info.map.rows+' blocks, '+info.map.blockWidth+' × '+info.map.blockHeight+' px in image coordinates.': '');
+ $('results').hidden=false;
+}
+function showInput(){
+ if(!source?.preview)return;
+ converted=null;
+ $('restore').hidden=true;$('saveWebP').hidden=true;
+ $('convert').hidden=!source.canConvert;
+ base=source.file.name.replace(/\.[^.]+$/,'')||'image';
+ let analysis={width:original.width,height:original.height,transforms:[],map:null,metadata:source.meta};
+ let note='Preview of the input image.';
+ if(source.meta.format==='WebP'&&!source.meta.animated&&source.meta.codec==='VP8L (lossless)'){
+  try{analysis={...inspectWebP(source.bytes),metadata:source.meta};note=analysis.map?'Showing predictors from the original lossless file.':'The original is lossless WebP, but has no predictor transform.';}
+  catch(e){note='Lossless WebP identified, but predictor parsing failed: '+e.message;analysis.predictorError=e.message;}
+ }else if(source.meta.animated){note='Animated image: metadata is available, but this tool does not inspect individual frame predictors or convert animations. The preview is a single decoded frame.';}
+ else if(source.meta.format==='WebP'&&source.meta.codec==='VP8 (lossy)'){note='Lossy WebP (VP8) uses a different prediction system. It has no VP8L predictor map. Encode a new lossless copy to inspect its predictors.';}
+ else {note='This input is not static lossless WebP; no VP8L predictor map exists.';}
+ setAnalysis(analysis,'Input image',note);
+ $('conversionNote').textContent=source.canConvert?'Conversion preserves browser-decoded pixels, not original compressed bytes or metadata. It cannot restore information previously lost by lossy compression. Encoder code is downloaded from a CDN only when requested.':'';
+}
 async function load(file){
- const run=++generation;info=null;$('results').hidden=true;$('status').textContent='Reading '+file.name+'…';
+ const run=++generation;info=null;source=null;converted=null;encoding=false;
+ $('results').hidden=true;$('sourceInfo').hidden=true;$('convert').hidden=true;$('convert').disabled=false;$('restore').hidden=true;$('saveWebP').hidden=true;$('conversionNote').textContent='';
+ $('status').textContent='Reading '+file.name+'…';
  let url;
  try{
   if(file.size>64*1024*1024)throw Error('File exceeds the 64 MiB limit.');
-  const result=inspectWebP(new Uint8Array(await file.arrayBuffer()));
+  const bytes=new Uint8Array(await file.arrayBuffer());if(run!==generation)return;
+  const meta=identify(bytes);source={file,bytes,meta,preview:false,canConvert:false};
+  showMetadata(meta,file);
+  if(meta.width&&meta.height&&meta.width*meta.height>16777216)throw Error('Image exceeds the 16-megapixel preview limit. Metadata is shown below.');
   url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();
   if(run!==generation)return;
-  if(img.naturalWidth!==result.width||img.naturalHeight!==result.height)throw Error('Decoded image dimensions do not match the bitstream.');
-  info=result;base=file.name.replace(/\.webp$/i,'')||'image';
-  original.width=info.width;original.height=info.height;original.getContext('2d').drawImage(img,0,0);
-  displayMap();$('details').textContent=JSON.stringify({...info,map:info.map?{...info.map,modes:'See downloaded JSON for all predictor IDs'}:null},null,2);
-  const m=info.map;$('status').textContent=file.name+' — '+info.width+' × '+info.height+' px, '+file.size+' bytes.\n'+(m?'Predictor grid: '+m.cols+' × '+m.rows+' blocks, '+m.blockWidth+' × '+m.blockHeight+' px in original coordinates.':'No predictor transform is present in this file.');
-  $('results').hidden=false;
- }catch(e){if(run===generation){info=null;$('status').textContent=e.message;}}
+  if(img.naturalWidth*img.naturalHeight>16777216)throw Error('Image exceeds the 16-megapixel preview limit.');
+  if(meta.width&&meta.height&&(img.naturalWidth!==meta.width||img.naturalHeight!==meta.height))meta.warnings.push('Browser preview dimensions differ from the stored dimensions (possibly orientation metadata).');
+  meta.width=meta.width??img.naturalWidth;meta.height=meta.height??img.naturalHeight;showMetadata(meta,file);
+  original.width=img.naturalWidth;original.height=img.naturalHeight;original.getContext('2d').drawImage(img,0,0);
+  source.preview=true;source.canConvert=meta.animated===false&&['WebP','PNG','JPEG','BMP'].includes(meta.format)&&original.width<=16384&&original.height<=16384;
+  showInput();
+ }catch(e){if(run===generation){info=null;$('status').textContent='Could not preview this file: '+e.message;}}
  finally{if(url)URL.revokeObjectURL(url);}
 }
+let encoderPromise=null;
+function getEncoder(){
+ if(!encoderPromise)encoderPromise=import('https://esm.sh/@jsquash/webp@1.5.0/encode.js').then(async mod=>{
+  await mod.init({locateFile:path=>'https://cdn.jsdelivr.net/npm/@jsquash/webp@1.5.0/codec/enc/'+path.split('/').pop()});
+  return mod.default;
+ }).catch(e=>{encoderPromise=null;throw e;});
+ return encoderPromise;
+}
+$('convert').onclick=async()=>{
+ if(!source?.canConvert||encoding)return;
+ const run=generation;encoding=true;$('convert').disabled=true;$('conversionNote').textContent='Loading the lossless encoder and compressing the decoded pixels…';
+ try{
+  const encode=await getEncoder();if(run!==generation)return;
+  const pixels=original.getContext('2d').getImageData(0,0,original.width,original.height);
+  const buffer=await encode(pixels,{lossless:1,quality:90,method:6,exact:1,near_lossless:100});
+  if(run!==generation)return;
+  const bytes=new Uint8Array(buffer),meta=identify(bytes);
+  if(meta.codec!=='VP8L (lossless)'||meta.animated||meta.width!==pixels.width||meta.height!==pixels.height)throw Error('Encoder did not return the expected static lossless WebP.');
+  converted=new Blob([bytes],{type:'image/webp'});
+  base=source.file.name.replace(/\.[^.]+$/,'')+'-lossless';
+  $('saveWebP').hidden=false;$('restore').hidden=false;$('convert').hidden=true;
+  let analysis={width:pixels.width,height:pixels.height,transforms:[],map:null,metadata:meta};
+  let note='New lossless WebP: '+bytes.length.toLocaleString()+' bytes (input: '+source.file.size.toLocaleString()+' bytes).';
+  try{analysis={...inspectWebP(bytes),metadata:meta};if(!analysis.map)note+=' The encoder did not use a predictor transform.';}
+  catch(e){note+=' Predictor parsing failed: '+e.message;analysis.predictorError=e.message;}
+  setAnalysis(analysis,'Newly encoded lossless WebP',note);
+  $('conversionNote').textContent='This is a new encoding. The input file metadata remains unchanged. The predictor map belongs only to the new file.';
+ }catch(e){if(run===generation)$('conversionNote').textContent='Conversion failed: '+e.message+' — the encoder requires a working internet connection and WebAssembly support. Input information is still available.';}
+ finally{if(run===generation){encoding=false;$('convert').disabled=false;}}
+};
+$('restore').onclick=showInput;
+$('saveWebP').onclick=()=>{if(converted)download(converted,base+'.webp');};
 $('file').addEventListener('change',()=>{if($('file').files[0])load($('file').files[0]);});
 $('sample').addEventListener('click',()=>{const hex='52494646a0000000574542505650384c940000002f0001200001c56ddb46d000de7fe0f416f2eb23a2ff1390b33c7d86fed0d11f3a6c18d770ae609de11d612eb813feb303c56ddb38dc7ff200edea23c482c9fc29c3e8ecff04b08256603efa231dd92019248364900c924132beb31814b66ddb40f0ff9f772f150292144376018298800fdd9f92122f7fd0de970a68f008ddffa0c4faafe5f59ffedb2452fda7fff49ffe3b4701';load(new File([Uint8Array.from(hex.match(/../g),s=>parseInt(s,16))],'gradient-sample.webp',{type:'image/webp'}));});
 for(const id of ['opacity','grid'])$(id).addEventListener('input',renderOverlay);
