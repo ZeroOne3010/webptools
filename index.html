@@ -8,7 +8,7 @@
 <p>Choose an image to inspect its actual file format and metadata. For lossless WebP, see the predictor blocks stored in its VP8L bitstream. You can also create a new lossless WebP from a supported still image, without uploading it.</p>
 <div class="controls"><input id="file" aria-label="Choose a WebP file" type="file" accept="image/*,.webp,.heic,.heif,.avif"><button id="sample">Try a sample</button></div>
 <p id="status" role="status" aria-live="polite">Choose a file or try the sample.</p>
-<section id="sourceInfo" hidden><h2>Input file</h2><p id="fileSummary"></p><details open><summary>File metadata and chunks</summary><pre id="fileDetails"></pre></details><div class="controls"><button id="convert" hidden>Encode as lossless WebP</button><button id="restore" hidden>Return to input</button><button id="saveWebP" hidden>Save lossless WebP</button></div><p id="conversionNote"></p><section id="editTools" hidden><h2>Reduce color noise</h2><p id="colorCount" aria-live="polite"></p><p><small>These optional edits change decoded pixels before lossless encoding. The input file stays unchanged. Edits can be combined or reset.</small></p><section id="optimizer"><h3>Automatic optimization</h3><p>Try cleanup and palette combinations from the original decoded pixels, encode every candidate as lossless WebP, and find the smallest result within an image-error budget.</p><div class="controls"><label>Search <select id="searchDepth"><option value="quick">Quick (15 trials)</option><option value="extended">Extended (28 trials)</option></select></label><label>Max. RMS error <select id="errorBudget"><option value="0">0 — exact visible pixels</option><option value="2">2 — very strict</option><option value="4">4 — strict</option><option value="6" selected>6 — balanced</option><option value="10">10 — more compression</option><option value="16">16 — aggressive</option><option value="255">Unlimited — smallest file</option></select></label></div><div class="controls"><button id="optimize">Optimize automatically</button><button id="cancelOptimization" hidden>Stop search</button><button id="useRecommended" hidden>Use recommended result</button></div><progress id="optimizationProgress" hidden value="0" max="1"></progress><p id="optimizationStatus" role="status" aria-live="polite"></p><div id="optimizationResults" hidden><table id="optimizationTable"><thead><tr><th>Strategy</th><th>Size</th><th>RMS</th><th>Colors</th><th></th></tr></thead><tbody id="optimizationRows"></tbody></table></div><small>RMS error measures RGB differences on black and white backgrounds (8-bit channel levels), including transparency. Lower is closer but does not guarantee perceptual quality. The search is heuristic, not exhaustive. Only size/error trade-offs and the baseline are retained for preview. Keep this page open while searching.</small></section><h3>Neighborhood noise cleanup</h3><div class="controls"><label>Radius <select id="cleanupRadius"><option value="1" selected>1 px (3×3)</option><option value="2">2 px (5×5)</option><option value="3">3 px (7×7)</option></select></label><label>RGB tolerance: <output id="toleranceValue">12</output> <input id="tolerance" type="range" min="0" max="64" value="12"></label></div><div class="controls"><label>Minimum agreement <select id="cleanupAgreement"><option value="50">50%</option><option value="60">60%</option><option value="70" selected>70%</option><option value="80">80%</option><option value="90">90%</option><option value="100">100%</option></select></label><label>Passes <select id="cleanupPasses"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label><button id="cleanup">Clean noise</button></div><p><small>Replaces pixels with existing, locally common colors only when enough of the neighborhood is similar. Tolerance limits the difference in each RGB channel per pass; alpha must match exactly. Ties favor a representative color near the local average when no exact color repeats. No blurring or new colors. Larger settings can remove fine details. Try cleanup before or after palette reduction.</small></p><h3>Reduce palette</h3><div class="controls"><label>Maximum colors <select id="paletteSize"><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option selected>256</option></select></label><button id="reducePalette">Reduce colors</button></div><p><small>Weighted median-cut, without dithering. Colors and alpha may change. The WebP encoder decides whether to use its color-indexing transform; a reduced palette makes it eligible but does not force it.</small></p><div id="paletteSwatches"></div><div class="controls"><button id="resetEdits" disabled>Reset pixel edits</button></div><p id="editStatus" role="status"></p><p id="sizeCompare"></p></section></section><section id="results" hidden><h2 id="analysisHeading">Original image</h2><div id="views"><figure><div id="compareStage"><canvas id="original"></canvas><canvas id="compareOriginal" hidden aria-hidden="true"></canvas><span id="compareBadge" hidden>Original — before edits</span></div><figcaption id="previewCaption">Original image</figcaption><p id="compareHint" hidden>Press and hold the image to reveal the original. Release to see the edited version. Keyboard: focus the image and hold Space or Enter.</p></figure><figure id="mapFigure"><canvas id="map"></canvas><figcaption>Predictor map</figcaption></figure><figure id="overlayFigure"><canvas id="overlay"></canvas><figcaption>Overlay on original</figcaption></figure></div>
+<section id="sourceInfo" hidden><h2>Input file</h2><p id="fileSummary"></p><details open><summary>File metadata and chunks</summary><pre id="fileDetails"></pre></details><div class="controls"><button id="convert" hidden>Encode as lossless WebP</button><button id="restore" hidden>Return to input</button><button id="saveWebP" hidden>Save lossless WebP</button></div><p id="conversionNote"></p><section id="editTools" hidden><h2>Reduce color noise</h2><p id="colorCount" aria-live="polite"></p><p><small>These optional edits change decoded pixels before lossless encoding. The input file stays unchanged. Edits can be combined or reset.</small></p><section id="optimizer"><h3>Automatic optimization</h3><p>Try cleanup and palette combinations, encode as lossless or lossy WebP, and measure final decoded image quality against the original.</p><div class="controls"><label>Output <select id="optimizationMode"><option value="lossless">Lossless</option><option value="lossy">Lossy</option><option value="both" selected>Both</option></select></label><label>Search <select id="searchDepth"><option value="quick">Quick</option><option value="extended">Extended</option></select></label><label>Goal <select id="optimizationGoal"><option value="error">Smallest within error limit</option><option value="bytes">Best quality within byte limit</option></select></label><label id="errorBudgetLabel">Max. RMS error <select id="errorBudget"><option value="0">0 — exact visible pixels</option><option value="2">2 — very strict</option><option value="4">4 — strict</option><option value="6" selected>6 — balanced</option><option value="10">10 — more compression</option><option value="16">16 — aggressive</option><option value="255">Unlimited — smallest file</option></select></label><label id="byteBudgetLabel" hidden>Max. bytes <input id="byteBudget" type="number" min="1" step="1" value="25000" style="width:8em"></label><button id="inputBudget" hidden>Use input size</button></div><p id="trialCount"></p><div class="controls"><button id="optimize">Optimize automatically</button><button id="cancelOptimization" hidden>Stop search</button><button id="useRecommended" hidden>Use recommended result</button></div><progress id="optimizationProgress" hidden value="0" max="1"></progress><p id="optimizationStatus" role="status" aria-live="polite"></p><div id="optimizationResults" hidden><table id="optimizationTable"><thead><tr><th>Strategy</th><th>Codec / Q</th><th>Size</th><th>RMS</th><th>Colors in → out</th><th></th></tr></thead><tbody id="optimizationRows"></tbody></table></div><small>RMS error measures RGB differences on black and white backgrounds (8-bit channel levels), including transparency. Lower is closer but does not guarantee perceptual quality. The search is heuristic, not exhaustive. RMS is measured after decoding every generated candidate. The original file is shown as a reference, not a generated candidate. Unprocessed encodes and size/error trade-offs within each codec are retained for preview. Keep this page open while searching.</small></section><h3>Neighborhood noise cleanup</h3><div class="controls"><label>Radius <select id="cleanupRadius"><option value="1" selected>1 px (3×3)</option><option value="2">2 px (5×5)</option><option value="3">3 px (7×7)</option></select></label><label>RGB tolerance: <output id="toleranceValue">12</output> <input id="tolerance" type="range" min="0" max="64" value="12"></label></div><div class="controls"><label>Minimum agreement <select id="cleanupAgreement"><option value="50">50%</option><option value="60">60%</option><option value="70" selected>70%</option><option value="80">80%</option><option value="90">90%</option><option value="100">100%</option></select></label><label>Passes <select id="cleanupPasses"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label><button id="cleanup">Clean noise</button></div><p><small>Replaces pixels with existing, locally common colors only when enough of the neighborhood is similar. Tolerance limits the difference in each RGB channel per pass; alpha must match exactly. Ties favor a representative color near the local average when no exact color repeats. No blurring or new colors. Larger settings can remove fine details. Try cleanup before or after palette reduction.</small></p><h3>Reduce palette</h3><div class="controls"><label>Maximum colors <select id="paletteSize"><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option selected>256</option></select></label><button id="reducePalette">Reduce colors</button></div><p><small>Weighted median-cut, without dithering. Colors and alpha may change. The WebP encoder decides whether to use its color-indexing transform; a reduced palette makes it eligible but does not force it.</small></p><div id="paletteSwatches"></div><div class="controls"><button id="resetEdits" disabled>Reset pixel edits</button></div><p id="editStatus" role="status"></p><p id="sizeCompare"></p></section></section><section id="results" hidden><h2 id="analysisHeading">Original image</h2><div id="views"><figure><div id="compareStage"><canvas id="original"></canvas><canvas id="compareOriginal" hidden aria-hidden="true"></canvas><span id="compareBadge" hidden>Original — before edits</span></div><figcaption id="previewCaption">Original image</figcaption><p id="compareHint" hidden>Press and hold the image to reveal the original. Release to see the edited version. Keyboard: focus the image and hold Space or Enter.</p></figure><figure id="mapFigure"><canvas id="map"></canvas><figcaption>Predictor map</figcaption></figure><figure id="overlayFigure"><canvas id="overlay"></canvas><figcaption>Overlay on original</figcaption></figure></div>
 <div class="controls" id="mapControls"><label>Overlay opacity <input id="opacity" type="range" min="0" max="100" value="45"></label><label><input id="grid" type="checkbox" checked> Grid</label></div>
 <p id="pixel" aria-live="polite"></p><ul id="legend"></ul><div class="controls"><button id="saveMap">Save map PNG</button><button id="saveOverlay">Save overlay PNG</button><button id="saveJson">Save JSON</button></div>
 <details><summary>Predictor and transform details</summary><pre id="details"></pre></details>
@@ -298,7 +298,26 @@ function candidatePixels(data,w,h,steps){
  }return {colors,edits,changed,error:Math.sqrt(squared/(w*h*6))};
 }
 function recommendCandidate(results,budget){return results.filter(r=>r.error<=budget&&r.blob).sort((a,b)=>a.size-b.size||a.error-b.error||a.id-b.id)[0]||null;}
-function isDominated(r,results){return results.some(s=>s.id!==r.id&&s.size<=r.size&&s.error<=r.error&&(s.size<r.size||s.error<r.error||s.id<r.id));}
+function isDominated(r,results){return results.some(s=>!s.reference&&s.codec===r.codec&&s.id!==r.id&&s.size<=r.size&&s.error<=r.error&&(s.size<r.size||s.error<r.error||s.id<r.id));}
+function searchPlan(mode,extended,recipes){
+ const q=extended?[100,90,80,70,60]:[90,80,70];
+ return recipes.map((r,i)=>({...r,encodings:[
+  ...(mode!=="lossy"?[{lossless:true,quality:90}]:[]),
+  ...(mode!=="lossless"&&(extended||i<3||["16 colors","32 colors","64 colors","Mild cleanup → 32 colors","32 colors → strong cleanup","Mild cleanup → 64 colors"].includes(r.name))?q.map(quality=>({lossless:false,quality})):[])
+ ]})).filter(r=>r.encodings.length);
+}
+function measurePixels(input,data){
+ if(input.length!==data.length||!data.length||data.length%4)throw Error("Pixel comparison dimensions do not match.");
+ let squared=0,changed=0;
+ for(let i=0;i<data.length;i+=4){
+  const a=input[i+3]/255,b=data[i+3]/255;
+  if(input[i]!==data[i]||input[i+1]!==data[i+1]||input[i+2]!==data[i+2]||input[i+3]!==data[i+3])changed++;
+  for(let k=0;k<3;k++){const dark=input[i+k]*a-data[i+k]*b,light=dark+255*(b-a);squared+=dark*dark+light*light;}
+ }return {error:Math.sqrt(squared/(data.length/4*6)),changed};
+}
+function chooseResult(results,objective,budget,byteBudget){
+ return results.filter(r=>!r.reference&&r.blob&&(objective==="bytes"?r.size<=byteBudget:r.error<=budget)).sort(objective==="bytes"?(a,b)=>a.error-b.error||a.size-b.size||a.id-b.id:(a,b)=>a.size-b.size||a.error-b.error||a.id-b.id)[0]||null;
+}
 
 
 let comparison=null,comparisonPixels=null;
@@ -340,7 +359,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCompari
 
 function runEdit(pixels,operation,options={}){
  if(!worker){
-  const script=cleanupNeighborhood.toString()+"\n"+editPixels.toString()+"\n"+candidatePixels.toString()+"\nself.onmessage=e=>{const {id,buffer,w,h,operation,options}=e.data;try{const data=new Uint8ClampedArray(buffer),result=operation==='candidate'?candidatePixels(data,w,h,options.steps):editPixels(data,w,h,operation,options);self.postMessage({id,result,buffer},[buffer]);}catch(error){self.postMessage({id,error:error.message});}};";
+  const script=cleanupNeighborhood.toString()+"\n"+editPixels.toString()+"\n"+candidatePixels.toString()+"\n"+measurePixels.toString()+"\nself.onmessage=e=>{const {id,buffer,w,h,operation,options}=e.data;try{const data=new Uint8ClampedArray(buffer),result=operation==='candidate'?candidatePixels(data,w,h,options.steps):operation==='measure'?{...measurePixels(new Uint8ClampedArray(options.reference),data),colors:editPixels(data,w,h,'count').after}:editPixels(data,w,h,operation,options);self.postMessage({id,result,buffer},[buffer]);}catch(error){self.postMessage({id,error:error.message});}};";
   const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);
  }
  return new Promise((resolve,reject)=>{
@@ -355,7 +374,7 @@ function runEdit(pixels,operation,options={}){
 function editControls(){
  const available=!!source?.canConvert&&original.width*original.height<=4194304;
  $('editTools').hidden=!available;
- for(const id of ['cleanup','cleanupRadius','cleanupAgreement','cleanupPasses','reducePalette','paletteSize','tolerance','optimize','searchDepth'])$(id).disabled=editBusy||encoding;
+ for(const id of ['cleanup','cleanupRadius','cleanupAgreement','cleanupPasses','reducePalette','paletteSize','tolerance','optimize','searchDepth','optimizationMode'])$(id).disabled=editBusy||encoding;
  $('resetEdits').disabled=editBusy||encoding||!source?.edits?.length;
  $('convert').disabled=editBusy||encoding;
  syncComparison();syncOptimizerControls();
@@ -482,10 +501,11 @@ async function load(file){
   meta.width=meta.width??img.naturalWidth;meta.height=meta.height??img.naturalHeight;showMetadata(meta,file);
   original.width=img.naturalWidth;original.height=img.naturalHeight;original.getContext('2d').drawImage(img,0,0);
   source.preview=true;source.canConvert=meta.animated===false&&['WebP','PNG','JPEG','BMP'].includes(meta.format)&&original.width<=16384&&original.height<=16384;
-  showInput();editControls();countInput();
+  $('byteBudget').value=file.size;showInput();editControls();countInput();
  }catch(e){if(run===generation){info=null;$('status').textContent='Could not preview this file: '+e.message;}}
  finally{if(url)URL.revokeObjectURL(url);}
 }
+
 
 let optimizerRun=null,optimizerResults=[],selectedCandidate=null,optimizerMessage='';
 function resetOptimizer(){
@@ -495,95 +515,139 @@ function resetOptimizer(){
  $('optimizationStatus').textContent='';$('cancelOptimization').hidden=true;$('useRecommended').hidden=true;
 }
 function clearSelectedCandidate(){selectedCandidate=null;renderOptimizerResults();}
+function currentRecommendation(){return chooseResult(optimizerResults,$('optimizationGoal').value,Number($('errorBudget').value),Number($('byteBudget').value));}
+function refreshSearchControls(){
+ const byBytes=$('optimizationGoal').value==='bytes';
+ $('errorBudgetLabel').hidden=byBytes;$('byteBudgetLabel').hidden=!byBytes;$('inputBudget').hidden=!byBytes;
+ const plan=searchPlan($('optimizationMode').value,$('searchDepth').value==='extended',optimizationRecipes($('searchDepth').value==='extended'));
+ $('trialCount').textContent=plan.reduce((n,r)=>n+r.encodings.length,0)+' encodes planned. Each preprocessing recipe is reused across its quality settings.';
+}
 function syncOptimizerControls(){
  const busy=editBusy||encoding;
  $('cancelOptimization').hidden=!optimizerRun;
  $('cancelOptimization').disabled=!!optimizerRun?.cancelled;
  $('useRecommended').disabled=busy;
  for(const b of $('optimizationRows').querySelectorAll('button'))b.disabled=busy;
+ refreshSearchControls();
 }
 function renderOptimizerResults(){
- const budget=Number($('errorBudget').value),recommendation=recommendCandidate(optimizerResults,budget);
+ const recommendation=currentRecommendation();
  $('optimizationResults').hidden=!optimizerResults.length;$('useRecommended').hidden=!recommendation;
  $('optimizationRows').replaceChildren();
- for(const r of optimizerResults.slice().sort((a,b)=>a.size-b.size||a.error-b.error||a.id-b.id)){
+ for(const r of optimizerResults.slice().sort((a,b)=>Number(!!b.reference)-Number(!!a.reference)||a.size-b.size||a.error-b.error||a.id-b.id)){
   const tr=document.createElement('tr');if(r===recommendation)tr.classList.add('recommended');if(r.id===selectedCandidate)tr.classList.add('selected');
   const label=r.name+(r===recommendation?' ★':'')+(r.id===selectedCandidate?' (selected)':'');
-  const size=r.size.toLocaleString()+' B'+(source?.baselineBytes?' ('+(100*r.size/source.baselineBytes).toFixed(0)+'%)':'');
-  for(const v of [label,size,r.error.toFixed(2),String(r.colors)]){const td=document.createElement('td');td.textContent=v;tr.append(td);}
-  const td=document.createElement('td');if(r.blob){const b=document.createElement('button');b.textContent='Preview';b.disabled=editBusy||encoding;b.onclick=()=>selectOptimization(r);td.append(b);}else td.textContent='Dominated';
+  const size=r.size.toLocaleString()+' B'+(source?.file.size?' ('+(100*r.size/source.file.size).toFixed(0)+'% of input)':'');
+  const codec=r.reference?r.codec:r.codec==='lossless'?'Lossless':'Lossy / '+r.quality;
+  const colors=r.preColors===r.colors?String(r.colors):r.preColors+' → '+r.colors;
+  for(const v of [label,codec,size,r.error.toFixed(2),colors]){const td=document.createElement('td');td.textContent=v;tr.append(td);}
+  const td=document.createElement('td');
+  if(r.reference)td.textContent='Reference';
+  else if(r.blob){const b=document.createElement('button');b.textContent='Preview';b.disabled=editBusy||encoding;b.onclick=()=>selectOptimization(r);td.append(b);}
+  else td.textContent='Dominated';
   tr.append(td);$('optimizationRows').append(tr);
  }
- const summary=recommendation?' Recommended: '+recommendation.name+', '+recommendation.size.toLocaleString()+' bytes, RMS '+recommendation.error.toFixed(2)+'.':optimizerResults.length?' No retained candidate meets this error budget.':'';
+ const summary=recommendation?' Recommended: '+recommendation.name+' ('+(recommendation.codec==='lossy'?'lossy Q'+recommendation.quality:'lossless')+'), '+recommendation.size.toLocaleString()+' bytes, RMS '+recommendation.error.toFixed(2)+'.':optimizerResults.length?' No generated candidate meets this limit.':'';
  $('optimizationStatus').textContent=optimizerMessage+summary;syncOptimizerControls();
 }
-function retainFrontier(){for(const r of optimizerResults)if(r.id!==0&&isDominated(r,optimizerResults))r.blob=null;}
+function retainFrontier(){for(const r of optimizerResults)if(!r.reference&&r.steps.length&&isDominated(r,optimizerResults))r.blob=null;}
+async function decodeCandidate(blob,w,h){
+ const url=URL.createObjectURL(blob);
+ try{const img=new Image();img.src=url;await img.decode();
+  if(img.naturalWidth!==w||img.naturalHeight!==h)throw Error('Candidate dimensions do not match input.');
+  const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(0,0,w,h);c.width=1;c.height=1;return pixels;
+ }finally{URL.revokeObjectURL(url);}
+}
 async function selectOptimization(r){
- if(!source?.preview||!r?.blob||editBusy||encoding)return;
- const generationAtStart=generation;editBusy=true;editControls();let url;
+ if(!source?.preview||!r?.blob||r.reference||editBusy||encoding)return;
+ const generationAtStart=generation;editBusy=true;editControls();
  try{
-  url=URL.createObjectURL(r.blob);const img=new Image();img.src=url;await img.decode();
-  if(generationAtStart!==generation)return;
-  if(img.naturalWidth!==original.width||img.naturalHeight!==original.height)throw Error('Candidate dimensions do not match input.');
+  const pixels=await decodeCandidate(r.blob,original.width,original.height);if(generationAtStart!==generation)return;
   const bytes=new Uint8Array(await r.blob.arrayBuffer());if(generationAtStart!==generation)return;
   const meta=identify(bytes);let analysis={width:original.width,height:original.height,transforms:[],map:null,metadata:meta};
-  let note='Optimized lossless WebP: '+r.size.toLocaleString()+' bytes (input: '+source.file.size.toLocaleString()+' bytes). RMS error: '+r.error.toFixed(2)+'.';
-  try{analysis={...inspectWebP(bytes),metadata:meta};if(!analysis.map)note+=' No predictor transform.';}catch(e){analysis.predictorError=e.message;note+=' Predictor parsing failed: '+e.message;}
-  stopComparison();const ctx=original.getContext('2d');ctx.clearRect(0,0,original.width,original.height);ctx.drawImage(img,0,0);
-  source.edits=r.edits.slice();source.editedBytes=r.edits.length?r.size:null;
-  updateColors(source.initialColors??r.colors,r.colors);updateSize();
-  $('paletteSwatches').replaceChildren();$('editStatus').textContent='Automatic optimization: '+r.name+'. '+r.changed.toLocaleString()+' pixels changed before encoding.';
+  let note='Optimized '+r.codec+' WebP: '+r.size.toLocaleString()+' bytes (input: '+source.file.size.toLocaleString()+' bytes). RMS error: '+r.error.toFixed(2)+'.';
+  if(r.codec==='lossless'){
+   try{analysis={...inspectWebP(bytes),metadata:meta};if(!analysis.map)note+=' No predictor transform.';}catch(e){analysis.predictorError=e.message;note+=' Predictor parsing failed: '+e.message;}
+  }else note+=' VP8 lossy, quality '+r.quality+'. VP8L predictor maps do not apply.';
+  stopComparison();original.getContext('2d').putImageData(pixels,0,0);
+  source.edits=r.edits.slice();if(r.codec==='lossy')source.edits.push({operation:'lossy-encode',options:{quality:r.quality,method:6}});
+  source.editedBytes=r.codec==='lossless'&&r.edits.length?r.size:null;
+  updateColors(source.initialColors??r.preColors,r.colors);updateSize();
+  $('paletteSwatches').replaceChildren();$('editStatus').textContent='Automatic optimization: '+r.name+'. '+r.changed.toLocaleString()+' decoded pixels differ from input.';
   $('previewCaption').textContent=source.edits.length?'Optimized image — hold to compare':'Unedited image';
   converted=r.blob;base=(source.file.name.replace(/\.[^.]+$/,'')||'image')+'-optimized-'+r.id;
-  $('saveWebP').hidden=false;$('restore').hidden=false;$('convert').hidden=true;
-  analysis.edits=source.edits.slice();analysis.optimization={strategy:r.name,bytes:r.size,error:r.error,colors:r.colors,steps:r.steps};
-  setAnalysis(analysis,'Optimized lossless WebP',note);
-  $('conversionNote').textContent='The selected candidate is already encoded. Save lossless WebP downloads those exact bytes.';
+  $('saveWebP').textContent='Save '+r.codec+' WebP';$('saveWebP').hidden=false;$('restore').hidden=false;$('convert').hidden=true;
+  analysis.edits=source.edits.slice();analysis.optimization={strategy:r.name,codec:r.codec,quality:r.quality,bytes:r.size,error:r.error,preprocessedColors:r.preColors,decodedColors:r.colors,steps:r.steps};
+  setAnalysis(analysis,'Optimized '+r.codec+' WebP',note);
+  $('conversionNote').textContent='The selected candidate is already encoded. The download contains those exact bytes.';
   selectedCandidate=r.id;renderOptimizerResults();
  }catch(e){if(generationAtStart===generation){optimizerMessage='Could not preview candidate: '+e.message;renderOptimizerResults();}}
- finally{if(url)URL.revokeObjectURL(url);if(generationAtStart===generation){editBusy=false;editControls();}}
+ finally{if(generationAtStart===generation){editBusy=false;editControls();}}
 }
 $('errorBudget').onchange=renderOptimizerResults;
-$('useRecommended').onclick=()=>selectOptimization(recommendCandidate(optimizerResults,Number($('errorBudget').value)));
+$('byteBudget').oninput=renderOptimizerResults;
+$('optimizationGoal').onchange=renderOptimizerResults;
+$('optimizationMode').onchange=refreshSearchControls;
+$('searchDepth').onchange=refreshSearchControls;
+$('inputBudget').onclick=()=>{if(source){$('byteBudget').value=source.file.size;renderOptimizerResults();}};
+$('useRecommended').onclick=()=>selectOptimization(currentRecommendation());
 $('cancelOptimization').onclick=()=>{if(optimizerRun){optimizerRun.cancelled=true;optimizerMessage='Stopping after the current operation…';renderOptimizerResults();}};
 $('optimize').onclick=async()=>{
  if(!source?.canConvert||editBusy||encoding||original.width*original.height>4194304)return;
- const run={generation,cancelled:false},recipes=optimizationRecipes($('searchDepth').value==='extended');
+ const run={generation,cancelled:false},extended=$('searchDepth').value==='extended',recipes=searchPlan($('optimizationMode').value,extended,optimizationRecipes(extended));
+ const total=recipes.reduce((n,r)=>n+r.encodings.length,0);
  optimizerRun=run;optimizerResults=[];selectedCandidate=null;editBusy=true;editControls();
- const progress=$('optimizationProgress');progress.hidden=false;progress.max=recipes.length;progress.value=0;
+ const progress=$('optimizationProgress');progress.hidden=false;progress.max=total;progress.value=0;
  optimizerMessage='Loading the encoder…';renderOptimizerResults();
  const active=()=>optimizerRun===run&&run.generation===generation,check=()=>active()&&!run.cancelled;
- let failures=0,completed=0;
+ let failures=0,completed=0,id=0;
  try{
   if(!source.originalPixels){const p=original.getContext('2d').getImageData(0,0,original.width,original.height);source.originalPixels=new ImageData(new Uint8ClampedArray(p.data),p.width,p.height);}
-  const input=source.originalPixels,encode=await getEncoder();
-  for(let id=0;id<recipes.length&&check();id++){
-   const recipe=recipes[id];optimizerMessage='Trial '+(id+1)+'/'+recipes.length+': '+recipe.name+' — preprocessing';renderOptimizerResults();
-   try{
-    const p=new ImageData(new Uint8ClampedArray(input.data),input.width,input.height);
-    const {result,pixels}=await runEdit(p,'candidate',{steps:recipe.steps});if(!check())break;
-    optimizerMessage='Trial '+(id+1)+'/'+recipes.length+': '+recipe.name+' — encoding';renderOptimizerResults();
-    await new Promise(resolve=>setTimeout(resolve,30));if(!check())break;
-    const buffer=await encode(pixels,{lossless:1,quality:90,method:6,exact:1,near_lossless:100});if(!check())break;
-    const bytes=new Uint8Array(buffer),meta=identify(bytes);
-    if(meta.codec!=='VP8L (lossless)'||meta.animated||meta.width!==input.width||meta.height!==input.height)throw Error('Invalid lossless encoder output.');
-    const r={id,...recipe,...result,size:bytes.length,blob:new Blob([bytes],{type:'image/webp'})};
-    optimizerResults.push(r);
-    if(id===0){source.baselineBytes=r.size;updateColors(r.colors,source.currentColors??r.colors);updateSize();}
-    retainFrontier();
-   }catch(e){if(!active())break;failures++;if(id===0)throw e;optimizerMessage='Trial '+(id+1)+' failed: '+e.message;}
-   if(!active())return;completed++;progress.value=completed;renderOptimizerResults();await new Promise(resolve=>setTimeout(resolve,30));
+  const input=source.originalPixels;
+  let inputColors=source.initialColors;
+  if(inputColors===undefined){const {result}=await runEdit(new ImageData(new Uint8ClampedArray(input.data),input.width,input.height),'count');if(!check())return;inputColors=result.after;}
+  optimizerResults.push({id:-1,reference:true,name:'Original input',codec:source.meta.codec||source.meta.format,size:source.file.size,error:0,colors:inputColors,preColors:inputColors,steps:[]});renderOptimizerResults();
+  const encode=await getEncoder();
+  for(const recipe of recipes){
+   if(!check())break;
+   optimizerMessage='Preparing '+recipe.name.replace('Unedited lossless baseline','Unedited pixels')+'…';renderOptimizerResults();
+   let prepared;
+   try{prepared=await runEdit(new ImageData(new Uint8ClampedArray(input.data),input.width,input.height),'candidate',{steps:recipe.steps});}
+   catch(e){if(!check())break;failures+=recipe.encodings.length;completed+=recipe.encodings.length;progress.value=completed;optimizerMessage='Preprocessing failed: '+e.message;renderOptimizerResults();continue;}
+   for(const settings of recipe.encodings){
+    if(!check())break;
+    const codec=settings.lossless?'lossless':'lossy',name=recipe.steps.length?recipe.name:'Unedited pixels';
+    const trialId=id++;
+    optimizerMessage='Trial '+(completed+1)+'/'+total+': '+name+' — '+codec+(settings.lossless?'':' Q'+settings.quality);renderOptimizerResults();
+    try{
+     await new Promise(resolve=>setTimeout(resolve,30));if(!check())break;
+     const buffer=await encode(prepared.pixels,{lossless:settings.lossless?1:0,quality:settings.quality,method:6,exact:1,near_lossless:100,alpha_quality:100});
+     if(!check())break;
+     const bytes=new Uint8Array(buffer),meta=identify(bytes),expected=settings.lossless?'VP8L (lossless)':'VP8 (lossy)';
+     if(meta.codec!==expected||meta.animated||meta.width!==input.width||meta.height!==input.height)throw Error('Unexpected encoder output: '+meta.codec);
+     const blob=new Blob([bytes],{type:'image/webp'});
+     const decoded=await decodeCandidate(blob,input.width,input.height);if(!check())break;
+     const {result:metric}=await runEdit(decoded,'measure',{reference:input.data});if(!check())break;
+     const r={id:trialId,name,steps:recipe.steps,edits:prepared.result.edits,preColors:prepared.result.colors,colors:metric.colors,error:metric.error,changed:metric.changed,codec,quality:settings.quality,size:bytes.length,blob};
+     optimizerResults.push(r);
+     if(!recipe.steps.length&&settings.lossless){source.baselineBytes=r.size;updateColors(inputColors,source.currentColors??inputColors);updateSize();}
+     retainFrontier();
+    }catch(e){if(!active())break;failures++;optimizerMessage='Trial failed: '+e.message;}
+    if(!active())return;completed++;progress.value=completed;renderOptimizerResults();await new Promise(resolve=>setTimeout(resolve,30));
+   }
   }
   if(!active())return;
-  optimizerMessage=(run.cancelled?'Stopped after ':'Completed ')+completed+'/'+recipes.length+' trials.'+(failures?' '+failures+' failed.':'');
+  optimizerMessage=(run.cancelled?'Stopped after ':'Completed ')+completed+'/'+total+' trials.'+(failures?' '+failures+' failed.':'');
  }catch(e){if(active())optimizerMessage='Optimization failed: '+e.message;}
  finally{
   if(active()){
    optimizerRun=null;editBusy=false;editControls();renderOptimizerResults();
-   if(!run.cancelled&&completed===recipes.length&&optimizerResults.length){const winner=recommendCandidate(optimizerResults,Number($('errorBudget').value));if(winner)await selectOptimization(winner);}
+   if(!run.cancelled&&completed===total){const winner=currentRecommendation();if(winner)await selectOptimization(winner);}
   }
  }
 };
+refreshSearchControls();
 
 let encoderPromise=null;
 function getEncoder(){
@@ -606,7 +670,7 @@ $('convert').onclick=async()=>{
   converted=new Blob([bytes],{type:'image/webp'});
   base=source.file.name.replace(/\.[^.]+$/,'')+(source.edits.length?'-edited-lossless':'-lossless');
   if(source.edits.length)source.editedBytes=bytes.length;else source.baselineBytes=bytes.length;updateSize();
-  $('saveWebP').hidden=false;$('restore').hidden=false;$('convert').hidden=true;
+  $('saveWebP').textContent='Save lossless WebP';$('saveWebP').hidden=false;$('restore').hidden=false;$('convert').hidden=true;
   let analysis={width:pixels.width,height:pixels.height,transforms:[],map:null,metadata:meta};
   let note='New lossless WebP: '+bytes.length.toLocaleString()+' bytes (input: '+source.file.size.toLocaleString()+' bytes).';
   try{analysis={...inspectWebP(bytes),metadata:meta};if(!analysis.map)note+=' The encoder did not use a predictor transform.';}
