@@ -3,12 +3,12 @@
 <title>webptools — Predictor inspector</title>
 <style>
 :root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}body{max-width:980px;margin:auto;padding:20px}h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.15}p{max-width:75ch}input,button{font:inherit;padding:.5rem}button{cursor:pointer}button:disabled{cursor:default}#status{white-space:pre-wrap}#views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}figure{margin:0;min-width:0}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:repeating-conic-gradient(#aaa 0% 25%,#ddd 0% 50%) 0 0/16px 16px;outline:1px solid #8886}figcaption{font-weight:600;margin:.5rem 0}#legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;list-style:none;padding:0}#legend li{display:flex;align-items:center;gap:8px;font-size:.9rem}.swatch{width:20px;height:20px;border:1px solid #888;flex:none}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}a{color:inherit}pre{overflow:auto;max-height:18rem}small{opacity:.8}#file{max-width:100%}[hidden]{display:none!important}
-#editTools{border:1px solid #8886;border-radius:10px;padding:12px;margin:12px 0}#editTools h3{margin:.8rem 0 .4rem}#editTools select{font:inherit;padding:.45rem}#paletteSwatches{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}#paletteSwatches span{width:20px;height:20px;border:1px solid #888}#editStatus{white-space:pre-wrap}#compareStage{position:relative}#compareStage.compare-ready{cursor:grab;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#compareStage.compare-ready:focus-visible{outline:3px solid #e99b36;outline-offset:3px}#compareStage.comparing{cursor:grabbing}#compareStage.comparing #original{visibility:hidden}#compareOriginal{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#compareBadge{position:absolute;top:8px;left:8px;background:#222;color:white;padding:4px 9px;border-radius:4px;font-size:.85rem;pointer-events:none}#compareHint{font-size:.85rem;margin:.5rem 0}#optimizer{border:1px solid #8886;border-radius:8px;padding:12px;margin:12px 0}#optimizer h3{margin:0 0 .4rem}#optimizationProgress{width:100%;height:1rem}#optimizationStatus{white-space:pre-wrap}#optimizationResults{overflow-x:auto}#optimizationTable{width:100%;border-collapse:collapse;font-size:.88rem}#optimizationTable th,#optimizationTable td{padding:.45rem .3rem;text-align:left;border-bottom:1px solid #8885;vertical-align:middle}#optimizationTable td:nth-child(2),#optimizationTable td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}#optimizationTable button{font-size:.85rem;padding:.3rem .5rem}#optimizationTable tr.recommended{background:rgba(60,150,100,.13)}#optimizationTable tr.selected{outline:2px solid #8888;outline-offset:-2px}#optimizer small{display:block}</style></head>
+#editTools{border:1px solid #8886;border-radius:10px;padding:12px;margin:12px 0}#editTools h3{margin:.8rem 0 .4rem}#editTools select{font:inherit;padding:.45rem}#paletteSwatches{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}#paletteSwatches span{width:20px;height:20px;border:1px solid #888}#editStatus{white-space:pre-wrap}#compareStage{position:relative}#compareStage.compare-ready{cursor:grab;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#compareStage.compare-ready:focus-visible{outline:3px solid #e99b36;outline-offset:3px}#compareStage.comparing{cursor:grabbing}#compareStage.comparing #original{visibility:hidden}#compareOriginal{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#compareBadge{position:absolute;top:8px;left:8px;background:#222;color:white;padding:4px 9px;border-radius:4px;font-size:.85rem;pointer-events:none}#compareHint{font-size:.85rem;margin:.5rem 0}#optimizer{border:1px solid #8886;border-radius:8px;padding:12px;margin:12px 0}#optimizer h3{margin:0 0 .4rem}#optimizationProgress{width:100%;height:1rem}#optimizationStatus{white-space:pre-wrap}#optimizationResults{min-width:0}#optimizationRows{display:grid;gap:8px;min-width:0}.candidateCard{border:1px solid #8886;border-radius:8px;padding:10px;min-width:0;overflow-wrap:anywhere}.candidateCard.recommended{border-color:#498b66}.candidateCard.selected{outline:2px solid #8888;outline-offset:-2px}.candidateTitle{font-weight:600}.candidateStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:.88rem;margin:.5rem 0}.candidateStats span{min-width:0}.candidateActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.candidateActions button{font-size:.9rem;padding:.45rem .6rem}.candidateLabel{font-size:.85rem;opacity:.8}.candidateCard.reference{background:#8881}#inlinePreview{margin-top:12px;min-width:0}#inlinePreviewStage{position:relative;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;max-width:100%;margin:auto}#inlinePreviewStage.holding{cursor:grabbing}#inlinePreviewStage.holding #inlineCandidate{visibility:hidden}#inlineOriginal{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#inlineOriginalLabel{position:absolute;left:8px;top:8px;color:white;background:#222;border-radius:4px;padding:4px 8px;pointer-events:none}#inlinePreviewHint,#inlinePreviewStatus{font-size:.85rem;margin:.5rem 0}#inlinePreview .controls{margin:.5rem 0}#optimizer select{max-width:100%}#optimizer .controls label{max-width:100%;min-width:0}#optimizer .controls{min-width:0}#optimizer button{max-width:100%}#optimizer small{display:block}</style></head>
 <body><h1>WebP predictor inspector</h1>
 <p>Choose an image to inspect its actual file format and metadata. For lossless WebP, see the predictor blocks stored in its VP8L bitstream. You can also create a new lossless WebP from a supported still image, without uploading it.</p>
 <div class="controls"><input id="file" aria-label="Choose a WebP file" type="file" accept="image/*,.webp,.heic,.heif,.avif"><button id="sample">Try a sample</button></div>
 <p id="status" role="status" aria-live="polite">Choose a file or try the sample.</p>
-<section id="sourceInfo" hidden><h2>Input file</h2><p id="fileSummary"></p><details open><summary>File metadata and chunks</summary><pre id="fileDetails"></pre></details><div class="controls"><button id="convert" hidden>Encode as lossless WebP</button><button id="restore" hidden>Return to input</button><button id="saveWebP" hidden>Save lossless WebP</button></div><p id="conversionNote"></p><section id="editTools" hidden><h2>Reduce color noise</h2><p id="colorCount" aria-live="polite"></p><p><small>These optional edits change decoded pixels before lossless encoding. The input file stays unchanged. Edits can be combined or reset.</small></p><section id="optimizer"><h3>Automatic optimization</h3><p>Try cleanup and palette combinations, encode as lossless or lossy WebP, and measure final decoded image quality against the original.</p><div class="controls"><label>Output <select id="optimizationMode"><option value="lossless">Lossless</option><option value="lossy">Lossy</option><option value="both" selected>Both</option></select></label><label>Search <select id="searchDepth"><option value="quick">Quick</option><option value="extended">Extended</option></select></label><label>Goal <select id="optimizationGoal"><option value="error">Smallest within error limit</option><option value="bytes">Best quality within byte limit</option></select></label><label id="errorBudgetLabel">Max. RMS error <select id="errorBudget"><option value="0">0 — exact visible pixels</option><option value="2">2 — very strict</option><option value="4">4 — strict</option><option value="6" selected>6 — balanced</option><option value="10">10 — more compression</option><option value="16">16 — aggressive</option><option value="255">Unlimited — smallest file</option></select></label><label id="byteBudgetLabel" hidden>Max. bytes <input id="byteBudget" type="number" min="1" step="1" value="25000" style="width:8em"></label><button id="inputBudget" hidden>Use input size</button></div><p id="trialCount"></p><div class="controls"><button id="optimize">Optimize automatically</button><button id="cancelOptimization" hidden>Stop search</button><button id="useRecommended" hidden>Use recommended result</button></div><progress id="optimizationProgress" hidden value="0" max="1"></progress><p id="optimizationStatus" role="status" aria-live="polite"></p><div id="optimizationResults" hidden><table id="optimizationTable"><thead><tr><th>Strategy</th><th>Codec / Q</th><th>Size</th><th>RMS</th><th>Colors in → out</th><th></th></tr></thead><tbody id="optimizationRows"></tbody></table></div><small>RMS error measures RGB differences on black and white backgrounds (8-bit channel levels), including transparency. Lower is closer but does not guarantee perceptual quality. The search is heuristic, not exhaustive. RMS is measured after decoding every generated candidate. The original file is shown as a reference, not a generated candidate. Unprocessed encodes and size/error trade-offs within each codec are retained for preview. Keep this page open while searching.</small></section><h3>Neighborhood noise cleanup</h3><div class="controls"><label>Radius <select id="cleanupRadius"><option value="1" selected>1 px (3×3)</option><option value="2">2 px (5×5)</option><option value="3">3 px (7×7)</option></select></label><label>RGB tolerance: <output id="toleranceValue">12</output> <input id="tolerance" type="range" min="0" max="64" value="12"></label></div><div class="controls"><label>Minimum agreement <select id="cleanupAgreement"><option value="50">50%</option><option value="60">60%</option><option value="70" selected>70%</option><option value="80">80%</option><option value="90">90%</option><option value="100">100%</option></select></label><label>Passes <select id="cleanupPasses"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label><button id="cleanup">Clean noise</button></div><p><small>Replaces pixels with existing, locally common colors only when enough of the neighborhood is similar. Tolerance limits the difference in each RGB channel per pass; alpha must match exactly. Ties favor a representative color near the local average when no exact color repeats. No blurring or new colors. Larger settings can remove fine details. Try cleanup before or after palette reduction.</small></p><h3>Reduce palette</h3><div class="controls"><label>Maximum colors <select id="paletteSize"><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option selected>256</option></select></label><button id="reducePalette">Reduce colors</button></div><p><small>Weighted median-cut, without dithering. Colors and alpha may change. The WebP encoder decides whether to use its color-indexing transform; a reduced palette makes it eligible but does not force it.</small></p><div id="paletteSwatches"></div><div class="controls"><button id="resetEdits" disabled>Reset pixel edits</button></div><p id="editStatus" role="status"></p><p id="sizeCompare"></p></section></section><section id="results" hidden><h2 id="analysisHeading">Original image</h2><div id="views"><figure><div id="compareStage"><canvas id="original"></canvas><canvas id="compareOriginal" hidden aria-hidden="true"></canvas><span id="compareBadge" hidden>Original — before edits</span></div><figcaption id="previewCaption">Original image</figcaption><p id="compareHint" hidden>Press and hold the image to reveal the original. Release to see the edited version. Keyboard: focus the image and hold Space or Enter.</p></figure><figure id="mapFigure"><canvas id="map"></canvas><figcaption>Predictor map</figcaption></figure><figure id="overlayFigure"><canvas id="overlay"></canvas><figcaption>Overlay on original</figcaption></figure></div>
+<section id="sourceInfo" hidden><h2>Input file</h2><p id="fileSummary"></p><details open><summary>File metadata and chunks</summary><pre id="fileDetails"></pre></details><div class="controls"><button id="convert" hidden>Encode as lossless WebP</button><button id="restore" hidden>Return to input</button><button id="saveWebP" hidden>Save lossless WebP</button></div><p id="conversionNote"></p><section id="editTools" hidden><h2>Reduce color noise</h2><p id="colorCount" aria-live="polite"></p><p><small>These optional edits change decoded pixels before lossless encoding. The input file stays unchanged. Edits can be combined or reset.</small></p><section id="optimizer"><h3>Automatic optimization</h3><p>Try cleanup and palette combinations, encode as lossless or lossy WebP, and measure final decoded image quality against the original.</p><div class="controls"><label>Output <select id="optimizationMode"><option value="lossless">Lossless</option><option value="lossy">Lossy</option><option value="both" selected>Both</option></select></label><label>Search <select id="searchDepth"><option value="quick">Quick</option><option value="extended">Extended</option></select></label><label>Goal <select id="optimizationGoal"><option value="error">Smallest within error limit</option><option value="bytes">Best quality within byte limit</option></select></label><label id="errorBudgetLabel">Max. RMS error <select id="errorBudget"><option value="0">0 — exact visible pixels</option><option value="2">2 — very strict</option><option value="4">4 — strict</option><option value="6" selected>6 — balanced</option><option value="10">10 — more compression</option><option value="16">16 — aggressive</option><option value="255">Unlimited — smallest file</option></select></label><label id="byteBudgetLabel" hidden>Max. bytes <input id="byteBudget" type="number" min="1" max="2147483647" step="1" value="25000" style="width:8em"></label><button id="inputBudget" hidden>Use input size</button></div><p id="trialCount"></p><div class="controls"><button id="optimize">Optimize automatically</button><button id="cancelOptimization" hidden>Stop search</button><button id="useRecommended" hidden>Use recommended result</button></div><progress id="optimizationProgress" hidden value="0" max="1"></progress><p id="optimizationStatus" role="status" aria-live="polite"></p><div id="optimizationResults" hidden><div class="controls"><label>Sort <select id="resultSort"><option value="size">Smallest first</option><option value="error">Lowest error first</option><option value="recommended" selected>Recommended first</option></select></label><label><input id="showDominated" type="checkbox"> Show dominated results</label></div><div id="optimizationRows"></div></div><div id="inlinePreview" hidden><div id="inlinePreviewStage" tabindex="0" role="button" aria-label="Hold to compare with the original"><canvas id="inlineCandidate"></canvas><canvas id="inlineOriginal" hidden aria-hidden="true"></canvas><span id="inlineOriginalLabel" hidden>Original input</span></div><p id="inlinePreviewHint">Hold the image to see the original. Release to see the candidate.</p><div class="controls"><button id="inlinePrevious">Previous</button><button id="inlineNext">Next</button><button id="inlineDownload">Download WebP</button><button id="inlineInspect">Inspect transforms</button><button id="inlineClose">Close preview</button></div><p id="inlinePreviewStatus" role="status"></p></div><small>RMS error measures RGB differences on black and white backgrounds (8-bit channel levels), including transparency. Lower is closer but does not guarantee perceptual quality. The search is heuristic, not exhaustive. RMS is measured after decoding every generated candidate. The original file is shown as a reference, not a generated candidate. Unprocessed encodes and size/error trade-offs within each codec are retained for preview. Dominated results are hidden by default. Byte-budget searches also try native target-size encoding; actual output may miss the target. Keep this page open while searching.</small></section><h3>Neighborhood noise cleanup</h3><div class="controls"><label>Radius <select id="cleanupRadius"><option value="1" selected>1 px (3×3)</option><option value="2">2 px (5×5)</option><option value="3">3 px (7×7)</option></select></label><label>RGB tolerance: <output id="toleranceValue">12</output> <input id="tolerance" type="range" min="0" max="64" value="12"></label></div><div class="controls"><label>Minimum agreement <select id="cleanupAgreement"><option value="50">50%</option><option value="60">60%</option><option value="70" selected>70%</option><option value="80">80%</option><option value="90">90%</option><option value="100">100%</option></select></label><label>Passes <select id="cleanupPasses"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label><button id="cleanup">Clean noise</button></div><p><small>Replaces pixels with existing, locally common colors only when enough of the neighborhood is similar. Tolerance limits the difference in each RGB channel per pass; alpha must match exactly. Ties favor a representative color near the local average when no exact color repeats. No blurring or new colors. Larger settings can remove fine details. Try cleanup before or after palette reduction.</small></p><h3>Reduce palette</h3><div class="controls"><label>Maximum colors <select id="paletteSize"><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option selected>256</option></select></label><button id="reducePalette">Reduce colors</button></div><p><small>Weighted median-cut, without dithering. Colors and alpha may change. The WebP encoder decides whether to use its color-indexing transform; a reduced palette makes it eligible but does not force it.</small></p><div id="paletteSwatches"></div><div class="controls"><button id="resetEdits" disabled>Reset pixel edits</button></div><p id="editStatus" role="status"></p><p id="sizeCompare"></p></section></section><section id="results" hidden><h2 id="analysisHeading">Original image</h2><div id="views"><figure><div id="compareStage"><canvas id="original"></canvas><canvas id="compareOriginal" hidden aria-hidden="true"></canvas><span id="compareBadge" hidden>Original — before edits</span></div><figcaption id="previewCaption">Original image</figcaption><p id="compareHint" hidden>Press and hold the image to reveal the original. Release to see the edited version. Keyboard: focus the image and hold Space or Enter.</p></figure><figure id="mapFigure"><canvas id="map"></canvas><figcaption>Predictor map</figcaption></figure><figure id="overlayFigure"><canvas id="overlay"></canvas><figcaption>Overlay on original</figcaption></figure></div>
 <div class="controls" id="mapControls"><label>Overlay opacity <input id="opacity" type="range" min="0" max="100" value="45"></label><label><input id="grid" type="checkbox" checked> Grid</label></div>
 <p id="pixel" aria-live="polite"></p><ul id="legend"></ul><div class="controls"><button id="saveMap">Save map PNG</button><button id="saveOverlay">Save overlay PNG</button><button id="saveJson">Save JSON</button></div>
 <details><summary>Predictor and transform details</summary><pre id="details"></pre></details>
@@ -299,12 +299,20 @@ function candidatePixels(data,w,h,steps){
 }
 function recommendCandidate(results,budget){return results.filter(r=>r.error<=budget&&r.blob).sort((a,b)=>a.size-b.size||a.error-b.error||a.id-b.id)[0]||null;}
 function isDominated(r,results){return results.some(s=>!s.reference&&s.codec===r.codec&&s.id!==r.id&&s.size<=r.size&&s.error<=r.error&&(s.size<r.size||s.error<r.error||s.id<r.id));}
-function searchPlan(mode,extended,recipes){
- const q=extended?[100,90,80,70,60]:[90,80,70];
+function searchPlan(mode,extended,recipes,targetBytes=0){
+ const q=extended?[100,90,80,70,60,45,30,20,10,5,0]:[90,70,50,30,10,0];
+ const target=Number.isSafeInteger(targetBytes)&&targetBytes>0&&targetBytes<=2147483647?targetBytes:0;
  return recipes.map((r,i)=>({...r,encodings:[
   ...(mode!=="lossy"?[{lossless:true,quality:90}]:[]),
-  ...(mode!=="lossless"&&(extended||i<3||["16 colors","32 colors","64 colors","Mild cleanup → 32 colors","32 colors → strong cleanup","Mild cleanup → 64 colors"].includes(r.name))?q.map(quality=>({lossless:false,quality})):[])
+  ...(mode!=="lossless"&&(extended||i<3||["16 colors","32 colors","64 colors","Mild cleanup → 32 colors","32 colors → strong cleanup","Mild cleanup → 64 colors"].includes(r.name))?[
+   ...(target?[{lossless:false,quality:75,targetSize:target}]:[]),...q.map(quality=>({lossless:false,quality}))
+  ]:[])
  ]})).filter(r=>r.encodings.length);
+}
+function encoderOptions(settings){
+ const options={lossless:settings.lossless?1:0,quality:settings.quality,method:6,exact:1,near_lossless:100,alpha_quality:100};
+ if(settings.targetSize){options.target_size=settings.targetSize;options.pass=6;}
+ return options;
 }
 function measurePixels(input,data){
  if(input.length!==data.length||!data.length||data.length%4)throw Error("Pixel comparison dimensions do not match.");
@@ -508,48 +516,128 @@ async function load(file){
 
 
 let optimizerRun=null,optimizerResults=[],selectedCandidate=null,optimizerMessage='';
+let inlineResult=null,inlineVersion=0,inlineOriginalPixels=null,inlineHold=null;
 function resetOptimizer(){
  if(optimizerRun)optimizerRun.cancelled=true;
+ closeInlinePreview();
  optimizerRun=null;optimizerResults=[];selectedCandidate=null;optimizerMessage='';
  $('optimizationRows').replaceChildren();$('optimizationResults').hidden=true;$('optimizationProgress').hidden=true;
  $('optimizationStatus').textContent='';$('cancelOptimization').hidden=true;$('useRecommended').hidden=true;
 }
 function clearSelectedCandidate(){selectedCandidate=null;renderOptimizerResults();}
 function currentRecommendation(){return chooseResult(optimizerResults,$('optimizationGoal').value,Number($('errorBudget').value),Number($('byteBudget').value));}
+function currentSearchPlan(){const extended=$('searchDepth').value==='extended';return searchPlan($('optimizationMode').value,extended,optimizationRecipes(extended),$('optimizationGoal').value==='bytes'?Number($('byteBudget').value):0);}
 function refreshSearchControls(){
  const byBytes=$('optimizationGoal').value==='bytes';
  $('errorBudgetLabel').hidden=byBytes;$('byteBudgetLabel').hidden=!byBytes;$('inputBudget').hidden=!byBytes;
- const plan=searchPlan($('optimizationMode').value,$('searchDepth').value==='extended',optimizationRecipes($('searchDepth').value==='extended'));
- $('trialCount').textContent=plan.reduce((n,r)=>n+r.encodings.length,0)+' encodes planned. Each preprocessing recipe is reused across its quality settings.';
+ const plan=currentSearchPlan();
+ $('trialCount').textContent=plan.reduce((n,r)=>n+r.encodings.length,0)+' encodes planned. Lossy quality range: 0–'+($('searchDepth').value==='extended'?'100':'90')+'.'+($('optimizationGoal').value==='bytes'&&$('optimizationMode').value!=='lossless'?' Includes target-size trials.':'');
 }
 function syncOptimizerControls(){
  const busy=editBusy||encoding;
  $('cancelOptimization').hidden=!optimizerRun;
  $('cancelOptimization').disabled=!!optimizerRun?.cancelled;
  $('useRecommended').disabled=busy;
- for(const b of $('optimizationRows').querySelectorAll('button'))b.disabled=busy;
- refreshSearchControls();
+ for(const b of $('optimizationRows').querySelectorAll('.candidateActions button'))b.disabled=busy;
+ refreshSearchControls();updateInlineNav();
+}
+
+function codecLabel(r){
+ return r.reference?r.codec:r.codec==='lossless'?'Lossless':r.targetSize?'Lossy · target '+r.targetSize.toLocaleString()+' B':'Lossy · Q'+r.quality;
+}
+function sortedResults(){
+ const rec=currentRecommendation(),sort=$('resultSort').value;
+ return optimizerResults.slice().sort((a,b)=>Number(!!b.reference)-Number(!!a.reference)||
+ (sort==='recommended'?Number(b===rec)-Number(a===rec):0)||
+ (sort==='error'?a.error-b.error||a.size-b.size:a.size-b.size||a.error-b.error)||a.id-b.id);
+}
+function previewableResults(){return sortedResults().filter(r=>!r.reference&&r.blob);}
+function candidateFilename(r){return (source.file.name.replace(/\.[^.]+$/,'')||'image')+'-'+r.codec+'-'+r.id+'.webp';}
+function downloadCandidate(r){if(r?.blob&&source)download(r.blob,candidateFilename(r));}
+function cardButton(text,action){
+ const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;return b;
 }
 function renderOptimizerResults(){
- const recommendation=currentRecommendation();
+ const recommendation=currentRecommendation(),panel=$('inlinePreview');
+ // Keep the one live preview mounted while rebuilding cards.
+ if(panel.parentNode!==$('optimizer'))$('optimizer').append(panel);
  $('optimizationResults').hidden=!optimizerResults.length;$('useRecommended').hidden=!recommendation;
  $('optimizationRows').replaceChildren();
- for(const r of optimizerResults.slice().sort((a,b)=>Number(!!b.reference)-Number(!!a.reference)||a.size-b.size||a.error-b.error||a.id-b.id)){
-  const tr=document.createElement('tr');if(r===recommendation)tr.classList.add('recommended');if(r.id===selectedCandidate)tr.classList.add('selected');
-  const label=r.name+(r===recommendation?' ★':'')+(r.id===selectedCandidate?' (selected)':'');
-  const size=r.size.toLocaleString()+' B'+(source?.file.size?' ('+(100*r.size/source.file.size).toFixed(0)+'% of input)':'');
-  const codec=r.reference?r.codec:r.codec==='lossless'?'Lossless':'Lossy / '+r.quality;
-  const colors=r.preColors===r.colors?String(r.colors):r.preColors+' → '+r.colors;
-  for(const v of [label,codec,size,r.error.toFixed(2),colors]){const td=document.createElement('td');td.textContent=v;tr.append(td);}
-  const td=document.createElement('td');
-  if(r.reference)td.textContent='Reference';
-  else if(r.blob){const b=document.createElement('button');b.textContent='Preview';b.disabled=editBusy||encoding;b.onclick=()=>selectOptimization(r);td.append(b);}
-  else td.textContent='Dominated';
-  tr.append(td);$('optimizationRows').append(tr);
+ for(const r of sortedResults()){
+  if(!r.reference&&!r.blob&&!$('showDominated').checked)continue;
+  const card=document.createElement('article');card.className='candidateCard';card.dataset.id=String(r.id);
+  if(r.reference)card.classList.add('reference');if(r===recommendation)card.classList.add('recommended');if(r.id===selectedCandidate)card.classList.add('selected');
+  const title=document.createElement('div');title.className='candidateTitle';title.textContent=r.name+(r===recommendation?' · Recommended':'')+(r.id===selectedCandidate?' · Inspected':'');card.append(title);
+  const stats=document.createElement('div');stats.className='candidateStats';
+  const size=r.size.toLocaleString()+' B'+(source?.file.size?' ('+(100*r.size/source.file.size).toFixed(0)+'%)':'');
+  const colors=r.preColors===r.colors?r.colors.toLocaleString():r.preColors.toLocaleString()+' → '+r.colors.toLocaleString();
+  for(const [label,value] of [['Codec',codecLabel(r)],['Size',size],['RMS',r.error.toFixed(2)],['Colors',colors]]){const el=document.createElement('span');el.textContent=label+': '+value;stats.append(el);}card.append(stats);
+  const actions=document.createElement('div');actions.className='candidateActions';
+  if(r.reference||!r.blob){const s=document.createElement('span');s.className='candidateLabel';s.textContent=r.reference?'Original file size · zero reference error':'Dominated — another candidate of this codec is smaller or closer';actions.append(s);}
+  else{
+   const preview=cardButton(inlineResult===r?'Hide preview':'Preview',()=>inlineResult===r?closeInlinePreview(true):openInlinePreview(r));
+   const save=cardButton('Download',()=>downloadCandidate(r));actions.append(preview,save);
+  }
+  card.append(actions);$('optimizationRows').append(card);
+  if(inlineResult===r){card.append(panel);panel.hidden=false;}
  }
- const summary=recommendation?' Recommended: '+recommendation.name+' ('+(recommendation.codec==='lossy'?'lossy Q'+recommendation.quality:'lossless')+'), '+recommendation.size.toLocaleString()+' bytes, RMS '+recommendation.error.toFixed(2)+'.':optimizerResults.length?' No generated candidate meets this limit.':'';
- $('optimizationStatus').textContent=optimizerMessage+summary;syncOptimizerControls();
+ if(inlineResult&&!inlineResult.blob)closeInlinePreview();
+ const summary=recommendation?' Recommended: '+recommendation.name+' ('+codecLabel(recommendation)+'), '+recommendation.size.toLocaleString()+' bytes, RMS '+recommendation.error.toFixed(2)+'.':optimizerResults.length?' No generated candidate meets this limit.':'';
+ const hidden=optimizerResults.filter(r=>!r.reference&&!r.blob).length;
+ $('optimizationStatus').textContent=optimizerMessage+summary+(hidden?' '+hidden+' dominated results.':'');syncOptimizerControls();
+ updateInlineNav();
 }
+function endInlineHold(){
+ const hold=inlineHold;inlineHold=null;const stage=$('inlinePreviewStage');
+ stage.classList.remove('holding');$('inlineOriginal').hidden=true;$('inlineOriginalLabel').hidden=true;
+ if(hold?.kind==='pointer'&&stage.hasPointerCapture?.(hold.id))stage.releasePointerCapture(hold.id);
+}
+function startInlineHold(kind,id){
+ if(inlineHold||!inlineResult||!source?.originalPixels||$('inlinePreview').hidden)return false;
+ const p=source.originalPixels,c=$('inlineOriginal');
+ if(inlineOriginalPixels!==p){c.width=p.width;c.height=p.height;c.getContext('2d').putImageData(p,0,0);inlineOriginalPixels=p;}
+ inlineHold={kind,id};$('inlineOriginal').hidden=false;$('inlineOriginalLabel').hidden=false;$('inlinePreviewStage').classList.add('holding');return true;
+}
+function closeInlinePreview(rerender=false){
+ endInlineHold();inlineVersion++;inlineResult=null;inlineOriginalPixels=null;
+ $('inlinePreview').hidden=true;$('optimizer').append($('inlinePreview'));
+ for(const id of ['inlineCandidate','inlineOriginal']){$(id).width=1;$(id).height=1;}
+ if(rerender)renderOptimizerResults();
+}
+function updateInlineNav(){
+ const list=previewableResults(),i=list.indexOf(inlineResult);
+ $('inlinePrevious').disabled=i<=0||editBusy||encoding;
+ $('inlineNext').disabled=i<0||i>=list.length-1||editBusy||encoding;
+ $('inlineInspect').disabled=!inlineResult||editBusy||encoding;
+ $('inlineDownload').disabled=!inlineResult;
+}
+async function openInlinePreview(r,scroll=false){
+ if(!r?.blob||r.reference||!source||editBusy||encoding)return;
+ endInlineHold();const version=++inlineVersion,run=generation;
+ inlineResult=r;$('inlineCandidate').width=1;$('inlineCandidate').height=1;$('inlinePreviewStatus').textContent='Loading preview…';renderOptimizerResults();
+ try{
+  const p=await decodeCandidate(r.blob,original.width,original.height);
+  if(run!==generation||version!==inlineVersion)return;
+  const c=$('inlineCandidate');c.width=p.width;c.height=p.height;c.getContext('2d').putImageData(p,0,0);
+  $('inlinePreviewStatus').textContent=codecLabel(r)+' · '+r.size.toLocaleString()+' bytes · RMS '+r.error.toFixed(2);
+  if(scroll)$('inlinePreview').parentElement.scrollIntoView({block:'start',behavior:'smooth'});
+ }catch(e){if(run===generation&&version===inlineVersion)$('inlinePreviewStatus').textContent='Preview failed: '+e.message;}
+}
+function moveInline(delta){const list=previewableResults(),i=list.indexOf(inlineResult);if(list[i+delta])openInlinePreview(list[i+delta],true);}
+const inlineStage=$('inlinePreviewStage');
+inlineStage.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0&&startInlineHold('pointer',e.pointerId)){e.preventDefault();try{inlineStage.setPointerCapture(e.pointerId);}catch{}}});
+function inlinePointerEnd(e){if(inlineHold?.kind==='pointer'&&inlineHold.id===e.pointerId)endInlineHold();}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])inlineStage.addEventListener(event,inlinePointerEnd);
+window.addEventListener('pointerup',inlinePointerEnd);window.addEventListener('pointercancel',inlinePointerEnd);
+inlineStage.addEventListener('contextmenu',e=>e.preventDefault());
+inlineStage.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)startInlineHold('key',e.key);}});
+window.addEventListener('keyup',e=>{if(inlineHold?.kind==='key'&&inlineHold.id===e.key){e.preventDefault();endInlineHold();}});
+inlineStage.addEventListener('blur',endInlineHold);window.addEventListener('blur',endInlineHold);document.addEventListener('visibilitychange',()=>{if(document.hidden)endInlineHold();});
+$('inlinePrevious').onclick=()=>moveInline(-1);$('inlineNext').onclick=()=>moveInline(1);
+$('inlineDownload').onclick=()=>downloadCandidate(inlineResult);
+$('inlineClose').onclick=()=>closeInlinePreview(true);
+$('inlineInspect').onclick=async()=>{const r=inlineResult;if(!r)return;await selectOptimization(r);if(selectedCandidate===r.id)$('results').scrollIntoView({block:'start',behavior:'smooth'});};
+$('showDominated').onchange=renderOptimizerResults;$('resultSort').onchange=renderOptimizerResults;
 function retainFrontier(){for(const r of optimizerResults)if(!r.reference&&r.steps.length&&isDominated(r,optimizerResults))r.blob=null;}
 async function decodeCandidate(blob,w,h){
  const url=URL.createObjectURL(blob);
@@ -569,16 +657,16 @@ async function selectOptimization(r){
   let note='Optimized '+r.codec+' WebP: '+r.size.toLocaleString()+' bytes (input: '+source.file.size.toLocaleString()+' bytes). RMS error: '+r.error.toFixed(2)+'.';
   if(r.codec==='lossless'){
    try{analysis={...inspectWebP(bytes),metadata:meta};if(!analysis.map)note+=' No predictor transform.';}catch(e){analysis.predictorError=e.message;note+=' Predictor parsing failed: '+e.message;}
-  }else note+=' VP8 lossy, quality '+r.quality+'. VP8L predictor maps do not apply.';
+  }else note+=' VP8 lossy, '+codecLabel(r)+'. VP8L predictor maps do not apply.';
   stopComparison();original.getContext('2d').putImageData(pixels,0,0);
-  source.edits=r.edits.slice();if(r.codec==='lossy')source.edits.push({operation:'lossy-encode',options:{quality:r.quality,method:6}});
+  source.edits=r.edits.slice();if(r.codec==='lossy')source.edits.push({operation:'lossy-encode',options:{quality:r.targetSize?null:r.quality,targetSize:r.targetSize||null,method:6}});
   source.editedBytes=r.codec==='lossless'&&r.edits.length?r.size:null;
   updateColors(source.initialColors??r.preColors,r.colors);updateSize();
   $('paletteSwatches').replaceChildren();$('editStatus').textContent='Automatic optimization: '+r.name+'. '+r.changed.toLocaleString()+' decoded pixels differ from input.';
   $('previewCaption').textContent=source.edits.length?'Optimized image — hold to compare':'Unedited image';
   converted=r.blob;base=(source.file.name.replace(/\.[^.]+$/,'')||'image')+'-optimized-'+r.id;
   $('saveWebP').textContent='Save '+r.codec+' WebP';$('saveWebP').hidden=false;$('restore').hidden=false;$('convert').hidden=true;
-  analysis.edits=source.edits.slice();analysis.optimization={strategy:r.name,codec:r.codec,quality:r.quality,bytes:r.size,error:r.error,preprocessedColors:r.preColors,decodedColors:r.colors,steps:r.steps};
+  analysis.edits=source.edits.slice();analysis.optimization={strategy:r.name,codec:r.codec,quality:r.targetSize?null:r.quality,targetSize:r.targetSize||null,bytes:r.size,error:r.error,preprocessedColors:r.preColors,decodedColors:r.colors,steps:r.steps};
   setAnalysis(analysis,'Optimized '+r.codec+' WebP',note);
   $('conversionNote').textContent='The selected candidate is already encoded. The download contains those exact bytes.';
   selectedCandidate=r.id;renderOptimizerResults();
@@ -591,13 +679,14 @@ $('optimizationGoal').onchange=renderOptimizerResults;
 $('optimizationMode').onchange=refreshSearchControls;
 $('searchDepth').onchange=refreshSearchControls;
 $('inputBudget').onclick=()=>{if(source){$('byteBudget').value=source.file.size;renderOptimizerResults();}};
-$('useRecommended').onclick=()=>selectOptimization(currentRecommendation());
+$('useRecommended').onclick=()=>openInlinePreview(currentRecommendation(),true);
 $('cancelOptimization').onclick=()=>{if(optimizerRun){optimizerRun.cancelled=true;optimizerMessage='Stopping after the current operation…';renderOptimizerResults();}};
 $('optimize').onclick=async()=>{
  if(!source?.canConvert||editBusy||encoding||original.width*original.height>4194304)return;
- const run={generation,cancelled:false},extended=$('searchDepth').value==='extended',recipes=searchPlan($('optimizationMode').value,extended,optimizationRecipes(extended));
+ if($('optimizationGoal').value==='bytes'&&(!$('byteBudget').checkValidity()||!Number($('byteBudget').value))){$('byteBudget').reportValidity();return;}
+ const run={generation,cancelled:false},recipes=currentSearchPlan();
  const total=recipes.reduce((n,r)=>n+r.encodings.length,0);
- optimizerRun=run;optimizerResults=[];selectedCandidate=null;editBusy=true;editControls();
+ closeInlinePreview();optimizerRun=run;optimizerResults=[];selectedCandidate=null;editBusy=true;editControls();
  const progress=$('optimizationProgress');progress.hidden=false;progress.max=total;progress.value=0;
  optimizerMessage='Loading the encoder…';renderOptimizerResults();
  const active=()=>optimizerRun===run&&run.generation===generation,check=()=>active()&&!run.cancelled;
@@ -619,17 +708,17 @@ $('optimize').onclick=async()=>{
     if(!check())break;
     const codec=settings.lossless?'lossless':'lossy',name=recipe.steps.length?recipe.name:'Unedited pixels';
     const trialId=id++;
-    optimizerMessage='Trial '+(completed+1)+'/'+total+': '+name+' — '+codec+(settings.lossless?'':' Q'+settings.quality);renderOptimizerResults();
+    optimizerMessage='Trial '+(completed+1)+'/'+total+': '+name+' — '+codec+(settings.lossless?'':settings.targetSize?' target '+settings.targetSize+' B':' Q'+settings.quality);renderOptimizerResults();
     try{
      await new Promise(resolve=>setTimeout(resolve,30));if(!check())break;
-     const buffer=await encode(prepared.pixels,{lossless:settings.lossless?1:0,quality:settings.quality,method:6,exact:1,near_lossless:100,alpha_quality:100});
+     const buffer=await encode(prepared.pixels,encoderOptions(settings));
      if(!check())break;
      const bytes=new Uint8Array(buffer),meta=identify(bytes),expected=settings.lossless?'VP8L (lossless)':'VP8 (lossy)';
      if(meta.codec!==expected||meta.animated||meta.width!==input.width||meta.height!==input.height)throw Error('Unexpected encoder output: '+meta.codec);
      const blob=new Blob([bytes],{type:'image/webp'});
      const decoded=await decodeCandidate(blob,input.width,input.height);if(!check())break;
      const {result:metric}=await runEdit(decoded,'measure',{reference:input.data});if(!check())break;
-     const r={id:trialId,name,steps:recipe.steps,edits:prepared.result.edits,preColors:prepared.result.colors,colors:metric.colors,error:metric.error,changed:metric.changed,codec,quality:settings.quality,size:bytes.length,blob};
+     const r={id:trialId,name,steps:recipe.steps,edits:prepared.result.edits,preColors:prepared.result.colors,colors:metric.colors,error:metric.error,changed:metric.changed,codec,quality:settings.quality,targetSize:settings.targetSize||null,size:bytes.length,blob};
      optimizerResults.push(r);
      if(!recipe.steps.length&&settings.lossless){source.baselineBytes=r.size;updateColors(inputColors,source.currentColors??inputColors);updateSize();}
      retainFrontier();
@@ -643,7 +732,7 @@ $('optimize').onclick=async()=>{
  finally{
   if(active()){
    optimizerRun=null;editBusy=false;editControls();renderOptimizerResults();
-   if(!run.cancelled&&completed===total){const winner=currentRecommendation();if(winner)await selectOptimization(winner);}
+   if(!run.cancelled&&completed===total){const winner=currentRecommendation();if(winner)await openInlinePreview(winner);}
   }
  }
 };
