@@ -27,16 +27,17 @@ These optional operations alter the decoded pixels; lossless encoding preserves 
 
 ## Automatic optimization
 
-- Lossless, lossy or combined search from the original decoded pixels.
-- Quick/extended search: 15/28 lossless, 27/140 lossy, or 42/168 combined encodes.
-- Lossy quality settings: 90, 80, 70 (quick); 100, 90, 80, 70, 60 (extended). All encodes use method 6.
+- Lossless, lossy or combined search from original decoded pixels.
+- Quick/extended fixed-quality search: 15/28 lossless, 54/308 lossy, or 69/336 combined encodes.
+- Lossy qualities: 0, 10, 30, 50, 70, 90 (quick); 0, 5, 10, 20, 30, 45, 60, 70, 80, 90, 100 (extended). All use method 6.
+- Byte-budget searches add a native target-size trial (six passes) per lossy preprocessing recipe. Target sizes are approximate; recommendations check actual output bytes.
 - Try palette reduction, neighborhood cleanup and both operation orders. Reuse prepared pixels across quality settings.
-- Decode every encoded WebP before measuring actual RMS color error on black and white backgrounds, including transparency.
+- Decode every encoded WebP before measuring RMS color error on black and white backgrounds.
 - Choose smallest bytes within an error limit, or lowest error within a byte limit. Use the original input size as a budget with one click.
-- Show the original file as a reference, plus actual compressed sizes and color counts before and after encoding.
-- Retain unprocessed encodes and size/error trade-offs per codec for preview and download. Stop between operations and retain completed results.
+- Responsive result cards with inline press-and-hold comparison, direct download, previous/next navigation, sorting, and optional display of dominated results.
+- Retain unprocessed encodes and size/error trade-offs per codec. Stop between operations and retain completed results. Inspect transforms separately.
 
-The original is excluded from automatic recommendations so the search identifies newly generated alternatives. The optimizer is a bounded heuristic, not a proof of global optimality. RMS error is not a perceptual guarantee. Preprocessing and error measurement run in a worker; encoding uses the browser main thread, so the interface may briefly pause. Keep the page open. The 4-megapixel editing limit applies. Search-plan, metric, ranking, syntax and DOM-reference checks passed; end-to-end browser testing is outstanding.
+The original is excluded from automatic recommendations so the search identifies newly generated alternatives. The optimizer is a bounded heuristic, not a proof of global optimality. RMS error is not a perceptual guarantee. Preprocessing and error measurement run in a worker; encoding uses the browser main thread, so the interface may temporarily pause. Keep the page open. The 4-megapixel editing limit applies. Search-plan, encoder-option, syntax and DOM-reference checks passed; end-to-end browser testing and native target-size behavior remain unverified.
 
 ## Privacy and dependencies
 
