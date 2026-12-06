@@ -25,6 +25,16 @@ Browser-based WebP metadata and lossless predictor inspector.
 
 These optional operations alter the decoded pixels; lossless encoding preserves the edited image rather than the original. Pixel editing and color counting run in a Web Worker and are limited to 4,194,304 pixels. The original input file remains unchanged. Initial tests covered palette reduction and seven neighborhood cleanup cases, including isolated noise, contrasting edges, alpha boundaries, near-color clusters, clipped neighborhoods, zero tolerance and mode stability. Mobile UI testing remains outstanding.
 
+## Automatic optimization
+
+- Quick (15 trials) or extended (28 trials) search, starting from the original decoded pixels.
+- Try palette reduction, neighborhood cleanup and both operation orders; encode each candidate using the same lossless WebP settings (quality 90, method 6).
+- Measure actual encoded bytes and RMS color error on black and white backgrounds, including transparency.
+- Recommend the smallest candidate within a selectable error budget. Adjust the budget without rerunning the search.
+- Retain the baseline and non-dominated size/error trade-offs for preview and download. Stop between operations and retain completed results.
+
+The optimizer is a bounded heuristic search, not a proof of global optimality. RMS error is not a perceptual guarantee. Preprocessing runs in a worker; encoding currently runs on the browser main thread, so the interface may briefly pause during an encoding. Keep the page open. The 4-megapixel editing limit applies. Algorithm and JavaScript syntax checks passed; end-to-end browser testing is outstanding.
+
 ## Privacy and dependencies
 
 Image processing is local. The conversion feature loads a pinned jSquash encoder from esm.sh and its WebAssembly binary from jsDelivr on demand. No image bytes are uploaded. An internet connection may be needed for conversion.
