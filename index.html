@@ -20,7 +20,7 @@
 <p id="traceStatus" role="status" aria-live="polite"></p>
 <div id="traceResults" hidden>
 <p id="traceStats"></p>
-<div class="controls"><label>Map <select id="traceMode"><option value="kind">Symbol types</option><option value="length">Copy length</option><option value="distance">Copy distance</option></select></label><label><input id="traceOverlay" type="checkbox"> Overlay on image</label><button id="clearTraceSelection" disabled>Clear selection</button></div>
+<div class="controls"><label>Map <select id="traceMode"><option value="kind">Symbol types</option><option value="length">Copy length</option><option value="distance">Copy distance</option></select></label><label>Map opacity: <output id="traceOpacityValue" for="traceOpacity">100%</output> <input id="traceOpacity" type="range" min="0" max="100" value="100" aria-label="Back-reference map opacity"></label><button id="clearTraceSelection" disabled>Clear selection</button></div>
 <p id="traceLegend" style="display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:.5rem 0"></p>
 <figure><canvas id="traceCanvas" style="touch-action:pan-y;cursor:crosshair" aria-label="Back-reference map. Tap a location to inspect the command." ></canvas><figcaption>Tap a pixel to inspect its encoded command</figcaption></figure>
 <p id="traceSelection" aria-live="polite"></p>
@@ -271,8 +271,8 @@ function traceLegend(mode,max){
 function showTrace(){
  const t=traceData,s=t.stats,n=t.tags.length,number=v=>v.toLocaleString(),part=v=>number(v)+' ('+(100*v/n).toFixed(1)+'%)';
  $('traceStats').textContent=number(n)+' encoded units · '+part(s.copy)+' copied in '+number(s.copies)+' commands · '+part(s.literal)+' literals · '+part(s.cache)+' cache hits. Longest copy: '+number(s.maxLength)+' units; furthest distance: '+number(s.maxDistance)+' units. '+(t.packing>1?'Palette packing: '+t.packing+' image pixels per encoded unit (last unit of each row may be partial). ':'')+number(t.groupCount)+' Huffman group(s).';
- $('traceOverlay').disabled=original.width!==t.width||original.height!==t.height;
- if($('traceOverlay').disabled)$('traceOverlay').checked=false;
+ $('traceOpacity').disabled=original.width!==t.width||original.height!==t.height;
+ if($('traceOpacity').disabled)$('traceOpacity').value=100;
  $('traceResults').hidden=false;
  $('clearTraceSelection').disabled=true;$('traceSelection').textContent='';
  buildTraceRaster();
@@ -295,7 +295,9 @@ function paintTrace(){
  if(traceCanvas.width!==t.width||traceCanvas.height!==t.height){traceCanvas.width=t.width;traceCanvas.height=t.height;}
  const ctx=traceCanvas.getContext('2d');
  ctx.clearRect(0,0,t.width,t.height);
- if($('traceOverlay').checked){ctx.drawImage(original,0,0);ctx.globalAlpha=.55;}
+ const opacity=Number($('traceOpacity').value)/100;
+ $('traceOpacityValue').textContent=Math.round(opacity*100)+'%';
+ if(opacity<1){ctx.drawImage(original,0,0);ctx.globalAlpha=opacity;}
  ctx.imageSmoothingEnabled=false;
  ctx.drawImage(traceRaster,0,0,t.packedWidth*t.packing,t.height);ctx.globalAlpha=1;
  if(traceSelected<0)return;
@@ -344,7 +346,7 @@ function downloadTraceJson(){
 }
 $('analyzeTrace').onclick=analyzeTrace;
 $('traceMode').onchange=buildTraceRaster;
-$('traceOverlay').onchange=paintTrace;
+$('traceOpacity').addEventListener('input',paintTrace);
 $('clearTraceSelection').onclick=()=>{traceSelected=-1;$('traceSelection').textContent='';$('clearTraceSelection').disabled=true;paintTrace();};
 traceCanvas.addEventListener('click',pickTrace);
 $('saveTrace').onclick=()=>traceCanvas.toBlob(b=>download(b,base+'-backrefs.png'),'image/png');
